@@ -244,6 +244,7 @@ const ARTS=[
   ['casinha','Sem foto · casinha do pet'],['vazio','Deixar esta posição vazia']];
 const BACKORN={'p-gorro':'gorro','p-prendedor':'h-vermelha','p-noel':'noel-placa','p-boneco':'boneco-gorro','p-presente':'pinheiro','noel':'h-estrela','guirlanda':'h-vermelha','casinha':'h-estrela'};
 const MIX=['p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor'];
+const cap=s=>String(s||'').trim().replace(/\s+/g,' ').split(' ').map((w,i)=>i&&/^(e|de|da|do|das|dos|&)$/i.test(w)?w.toLowerCase():w.charAt(0).toLocaleUpperCase('pt-BR')+w.slice(1)).join(' ');
 const nd=a=>({art:a,name:'',tutor:'',tp:true,lf:true,fx:.5,fy:.5,fz:1});
 const DEF={v:2,ti:'Feliz Natal!',ms:'Muito amor, petiscos e lambeijos',bk:'creme',logo:true,cut:true,d:MIX.map(nd)};
 let S;
@@ -279,7 +280,7 @@ function polaroid(i,rot,cy,o={}){const nw=o.nw||PW-4,nx=o.nx||0;
     const ox=cl(PS/2-dw*d.fx,PS-dw,0),oy=cl(PS/2-dh*d.fy,PS-dh,0);
     img=`<clipPath id="cp${i}"><rect x="${px}" y="${py}" width="${PS}" height="${PS}"/></clipPath><image href="${ph.u}" x="${(px+ox).toFixed(3)}" y="${(py+oy).toFixed(3)}" width="${dw.toFixed(3)}" height="${dh.toFixed(3)}" clip-path="url(#cp${i})"/>`}
   else img=`<rect x="${px}" y="${py}" width="${PS}" height="${PS}" fill="#E9E5DC"/>${im('patinha',0,py+PS/2-2,11)}<text y="${(py+PS/2+8).toFixed(2)}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="2.6" fill="#8A8379">Sua foto aqui</text>`;
-  const pet=d.name.trim(),tu=d.tutor.trim(),tut=tu?(d.tp&&!/^tutor/i.test(tu)?'Tutor: '+tu:tu):'';
+  const pet=cap(d.name),tu=cap(d.tutor),tut=tu?(d.tp&&!/^tutor/i.test(tu)?'Tutor: '+tu:tu):'';
   const ty=py+PS,strip=PH-PM-PS;let txt='';
   if(pet){const fs=fit(pet,4.7,2.6,nw,'S Pacifico');txt+=`<text x="${nx}" y="${(ty+strip*(tut?.53:.66)).toFixed(2)}" text-anchor="middle" font-family="Pacifico" font-size="${fs.toFixed(2)}" fill="#C8001F">${esc(pet)}</text>`}
   if(tut){const fs=fit(tut,2.4,1.5,nw,'800 S Nunito');txt+=`<text x="${nx}" y="${(ty+strip*(pet?.86:.6)).toFixed(2)}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="${fs.toFixed(2)}" fill="#5E5750">${esc(tut)}</text>`}
@@ -491,7 +492,7 @@ function inDraw(){
   if(!g.size){$('inbox').innerHTML='';$('inst').textContent=$('inall').checked?'Nenhuma foto enviada ainda.':'Nenhuma foto nova. Quando um cliente mandar, toque em Atualizar.';return}
   $('inst').textContent='';
   $('inbox').innerHTML=[...g.values()].map(rs=>{const r0=rs[0],dt=new Date(r0.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),nv=rs.filter(r=>r.status==='nova');
-    return `<li class="env"><h3>${esc(r0.tutor)} <small>${dt}</small></h3><ul>${rs.map(r=>`<li class="ft${r.status==='usada'?' usada':''}"><img src="${pub(r.path)}" alt="" loading="lazy"><div><b>${esc(r.pets)}</b><span>${r.status==='usada'?'já usada':'nova'}</span></div><button class="btn" data-put="${r.id}">${r.status==='usada'?'Usar de novo':'Pôr na bola'}</button></li>`).join('')}</ul>${nv.length>1?`<div class="row" style="margin-top:8px"><button class="btn" data-all="${r0.envio}" style="flex:1">Pôr as ${nv.length} fotos de ${esc(r0.tutor)}</button></div>`:''}</li>`}).join('');
+    return `<li class="env"><h3>${esc(cap(r0.tutor))} <small>${dt}</small></h3><ul>${rs.map(r=>`<li class="ft${r.status==='usada'?' usada':''}"><img src="${pub(r.path)}" alt="" loading="lazy"><div><b>${esc(cap(r.pets))}</b><span>${r.status==='usada'?'já usada':'nova'}</span></div><button class="btn" data-put="${r.id}">${r.status==='usada'?'Usar de novo':'Pôr na bola'}</button></li>`).join('')}</ul>${nv.length>1?`<div class="row" style="margin-top:8px"><button class="btn" data-all="${r0.envio}" style="flex:1">Pôr as ${nv.length} fotos de ${esc(r0.tutor)}</button></div>`:''}</li>`}).join('');
 }
 async function inLoad(){if(!ikey)return;$('inst').textContent='Buscando fotos…';
   try{inRows=await rpc('admin_fotos',{chave:ikey,todas:$('inall').checked});inDraw()}
@@ -501,7 +502,7 @@ async function inPut(rs){const done=[];
   for(const r of rs){const i=free();if(i<0){$('inst').textContent=done.length?`Coloquei ${done.length}. A folha encheu: libere uma bola (remova a foto ou o nome) para pôr o resto.`:'A folha está cheia. Remova a foto e o nome de uma bola para liberar espaço.';break}
     try{const img=await loadImg(pub(r.path)),s=Math.min(1,1200/Math.min(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const ph={u:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height};photos[i]=ph;IDB.put('p'+i,ph);
-      const d=S.d[i];d.name=r.pets;d.tutor=r.tutor;d.fx=d.fy=.5;d.fz=1;if(!d.art.startsWith('p-'))d.art=MIX[i];done.push({r,i})}
+      const d=S.d[i];d.name=cap(r.pets);d.tutor=cap(r.tutor);d.fx=d.fy=.5;d.fz=1;if(!d.art.startsWith('p-'))d.art=MIX[i];done.push({r,i})}
     catch(e){$('inst').textContent=`Não consegui baixar a foto de ${r.pets}. Tente de novo.`;break}}
   if(!done.length)return;sel=done[0].i;render();
   try{await rpc('admin_marcar',{chave:ikey,ids:done.map(x=>x.r.id),novo:'usada'})}catch(e){}
