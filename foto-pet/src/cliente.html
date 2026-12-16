@@ -94,12 +94,13 @@ const $=id=>document.getElementById(id);
 $('logo').src='/*LOGO*/';
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>String(s||'').trim().replace(/\s+/g,' ').split(' ').map((w,i)=>i&&/^(e|de|da|do|das|dos|&)$/i.test(w)?w.toLowerCase():w.charAt(0).toLocaleUpperCase('pt-BR')+w.slice(1)).join(' ');
 let tutor='';const slots=Array.from({length:MAX},()=>({blob:null,url:'',pets:''}));
 
 // pop-up do nome do tutor
 const dlg=$('dlg');
 dlg.addEventListener('cancel',e=>{if(!tutor)e.preventDefault()});
-$('df').addEventListener('submit',e=>{const v=$('tu').value.trim().replace(/\s+/g,' ');
+$('df').addEventListener('submit',e=>{const v=cap($('tu').value);$('tu').value=v;
   if(!v){e.preventDefault();$('tue').textContent='Escreva o seu nome para continuar.';$('tu').setAttribute('aria-invalid','true');$('tu').focus();return}
   tutor=v;try{localStorage.setItem('yup-tutor',v)}catch(_){}$('tu').removeAttribute('aria-invalid');$('tue').textContent='';
   $('ola').textContent=`Olá, ${v}!`;$('up').hidden=false;$('ok').hidden=true});
@@ -114,6 +115,7 @@ function draw(){$('grid').innerHTML=slots.map((s,i)=>`<li class="slot">
   <label class="nm" for="n${i}">Nome do pet</label>
   <input type="text" id="n${i}" data-n="${i}" maxlength="30" autocomplete="off" placeholder="${i?'ex.: Mel':'ex.: Thor'}" value="${esc(s.pets)}">
 </li>`).join('')}
+$('grid').addEventListener('focusout',e=>{const i=e.target.dataset.n;if(i!=null&&e.target.value.trim()){e.target.value=slots[i].pets=cap(e.target.value)}});
 $('grid').addEventListener('input',e=>{const i=e.target.dataset.n;if(i!=null){slots[i].pets=e.target.value;e.target.removeAttribute('aria-invalid')}});
 $('grid').addEventListener('click',e=>{const i=e.target.dataset.x;if(i!=null){URL.revokeObjectURL(slots[i].url);Object.assign(slots[i],{blob:null,url:''});draw()}});
 $('grid').addEventListener('change',async e=>{const i=e.target.dataset.i,f=e.target.files&&e.target.files[0];if(i==null||!f)return;
@@ -132,7 +134,7 @@ const H={apikey:KEY,Authorization:'Bearer '+KEY};
 async function send(envio,s){const path=`${envio}/${uuid()}.jpg`;
   let r=await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{...H,'Content-Type':'image/jpeg','x-upsert':'false'},body:s.blob});
   if(!r.ok)throw new Error('upload '+r.status);
-  r=await fetch(`${SB}/rest/v1/fotos`,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({envio,tutor,pets:s.pets.trim().replace(/\s+/g,' '),path})});
+  r=await fetch(`${SB}/rest/v1/fotos`,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({envio,tutor,pets:cap(s.pets),path})});
   if(!r.ok)throw new Error('dados '+r.status)}
 
 $('go').onclick=async()=>{const m=$('msg'),b=$('go');m.className='msg';
