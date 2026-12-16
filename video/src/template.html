@@ -780,8 +780,11 @@ const eqMark=env=>{eqVid[env]=Date.now();try{localStorage.setItem('npy-vid',JSON
 const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 async function eqDl(env){const o=eqOut[env];if(!o)return;dlLink(o.file,o.blob);eqMark(env);eqDraw()}
 /* escolhas automáticas: estilo, cenário, mensagem e medidor sorteados por envio (o mesmo envio sai sempre igual) */
-function eqLook(env){let h=0;for(const ch of env)h=Math.imul(h^ch.charCodeAt(0),16777619);const r=rng(h>>>0),pk=Object.keys(TH);
-  return{pet:pk[Math.floor(r()*pk.length)],scene:SCENES[Math.floor(r()*SCENES.length)][0],msg:MSGS[Math.floor(r()*MSGS.length)],meter:Math.round(60+r()*40)}}
+/* padrão do Jordano: estilo Festivo, mensagem e medidor fixos; só o cenário muda, em rodízio pela ordem de chegada
+   (1º envio Neve, 2º Pinheiros, 3º Presentes, 4º Pisca-pisca, 5º Estrelas, e recomeça) */
+function eqLook(env){const first=new Map();for(const r of eqRows){const t=Date.parse(r.created_at)||0;if(!first.has(r.envio)||t<first.get(r.envio))first.set(r.envio,t)}
+  const ord=[...first.keys()].sort((a,b)=>first.get(a)-first.get(b)||(a<b?-1:1)),i=Math.max(0,ord.indexOf(env));
+  return{pet:'ambos',scene:SCENES[i%SCENES.length][0],msg:MSGS[0],meter:80}}
 async function eqGen(env){if(eqBusy)return;const rs=eqRows.filter(r=>r.envio===env);if(!rs.length)return;
   eqBusy=true;eqJob={env,p:0};eqDraw();const keepS={pet:S.pet,scene:S.scene,msg:S.msg,meter:S.meter,showM:S.showM,name:S.name};
   try{eqSt(`Gerando o vídeo de ${cap(rs[0].tutor)}…`);
