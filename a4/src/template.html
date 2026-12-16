@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolas de Natal Yup</title>
+<meta name="claude:search" content="Ferramenta para montar discos de 6,3 cm para bolas de Natal transparentes e gerar uma folha A4 frente e verso pronta para imprimir em papel fotográfico. Na frente vai uma polaroid com a foto do pet, o nome do pet e do tutor, cercada de enfeites de feltro natalinos (gorro, estrela, prendedor, Papai Noel, boneco de neve, pinheiro, presente); no verso, uma mensagem de Natal com o nome do pet. São 12 discos por folha, com linhas de corte e verso espelhado para alinhar na impressão duplex.">
+<style>
+/* VOICE: oficina de Natal de pet shop, calma e organizada: uma ferramenta de trabalho, sem enfeite na interface
+   IDEA: a prova de gráfica na bancada; uma folha A4 por vez, frente ou verso, e a ficha da bola ao lado
+   PICTURE: a folha real em escala com os 12 discos; o feltro e a cor ficam na arte, não nos botões
+   COLOUR and TYPE: vermelho #D40000 só na faixa do topo e na ação principal; creme de papel e tinta escura no resto; Baloo 2 nos títulos, Nunito no corpo
+   LAYOUT: faixa fina no topo, folha fixa à esquerda, três passos numa coluna à direita (bola, verso, imprimir); empilha abaixo de 960px */
+/*FONTS*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F1E8,#1B1412);--card:light-dark(#FFFFFF,#2A201D);--desk:light-dark(#EFE7DB,#120D0C);
+  --ink:light-dark(#2B1B14,#F6EEE6);--mut:light-dark(#6E5F55,#BBA99C);
+  --line:light-dark(#E6DCCF,#43352F);--field:light-dark(#8C7B6E,#8E7C70);
+  --red:#D40000;--acc:light-dark(#D40000,#FF6B5E);--focus:light-dark(#2B1B14,#FFC800);
+  --r:14px;--z-sticky:10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,label,select,summary,a{touch-action:manipulation}
+
+/* topo */
+header{background:var(--red);color:#fff;border-bottom:1.5px dashed rgba(255,255,255,.55);box-shadow:0 1.5px 0 var(--red)}
+.top{max-width:1240px;margin:0 auto;padding:14px max(4vw,16px);display:flex;align-items:center;gap:16px}
+.top img{height:40px;width:auto;flex:none}
+h1{font:800 clamp(22px,2.6vw,30px)/1.05 'Baloo 2',sans-serif;margin:0;text-wrap:balance}
+.top p{margin:2px 0 0;font-size:14px;font-weight:700;opacity:.92}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:24px max(4vw,16px) 56px;max-width:1240px;margin:0 auto;align-items:start}
+
+/* folha */
+.desk{position:sticky;top:16px;z-index:var(--z-sticky);background:var(--desk);border-radius:var(--r);padding:14px 18px 16px}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--card);border-radius:999px;width:max-content;margin:0 auto 14px}
+.tabs button{border:0;background:none;min-height:40px;padding:0 20px;border-radius:999px;font:800 15px Nunito,sans-serif;color:var(--mut);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.paper{background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.16);aspect-ratio:210/297;line-height:0;margin:0 auto;width:min(100%,calc((100vh - 230px)*.7071));width:min(100%,calc((100dvh - 230px)*.7071));min-width:min(100%,300px)}
+.paper svg{width:100%;height:100%}
+.paper .hit{cursor:pointer;fill:transparent}
+.paper .hit:hover,.paper .hit.on{stroke:var(--red);stroke-width:1.2;fill:rgba(212,0,0,.05)}
+.note{color:var(--mut);font-size:14px;margin:12px auto 0;text-align:center;max-width:46ch;text-wrap:balance}
+
+/* passos */
+.panel{background:var(--card);border-radius:var(--r);border:1px solid var(--line)}
+.step{padding:20px 22px}
+.step+.step{border-top:1px solid var(--line)}
+h2{font:800 20px/1.15 'Baloo 2',sans-serif;margin:0 0 14px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h2 small{font:700 13px Nunito,sans-serif;color:var(--mut)}
+label{display:block;font-weight:800;font-size:14px;margin:14px 0 4px}
+input[type=text],textarea,select{width:100%;font:600 16px Nunito,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--field);border-radius:10px;padding:9px 12px;min-height:44px}
+textarea{resize:vertical;min-height:68px}
+button{font:800 15px Nunito,sans-serif;color:var(--ink);cursor:pointer}
+.btn,.file{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--field);background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:6px;font:800 15px Nunito,sans-serif;color:var(--ink);cursor:pointer;margin:0}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.file{position:relative;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.pri{width:100%;min-height:52px;border-radius:999px;border:0;background:var(--red);color:#fff;font-size:17px}
+.pri:disabled{opacity:.6;cursor:progress}
+.ghost{border:0;background:none;min-height:44px;padding:0 2px;color:var(--acc);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* seletor de bolas */
+.chips{display:grid;grid-template-columns:repeat(6,44px);gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.chips button{position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--field);background:var(--bg);font:800 17px 'Baloo 2',sans-serif;color:var(--ink);padding:0}
+.chips button.vz{border-style:dashed;color:var(--mut)}
+.chips button.ph::after{content:"";position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:var(--ink);border:2px solid var(--card)}
+.chips button[aria-current=true]{background:var(--red);border-color:var(--red);color:#fff}
+
+.ed{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.ed svg{width:120px;height:120px;display:block}
+.rng{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mut);min-height:36px}
+.rng input{width:100%;accent-color:var(--red)}
+.fr{margin-top:8px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700;margin:6px 0 0;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--red);flex:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts .btn{flex:1 1 auto;font-size:14px}
+
+#hw .btn,#fmt .btn,#per .btn{flex:1 1 auto}.cnt{font-size:13px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;min-height:44px;display:flex;align-items:center}.hwn{color:var(--mut);font-size:14px;margin:10px 0 0}
+#st{font-weight:700;font-size:14px;margin:8px 0 0}#st:empty{margin:0}
+details{font-size:15px;margin-top:4px}
+summary{font-weight:800;cursor:pointer;padding:10px 0}
+details ol{margin:4px 0 0;padding-left:20px}details li{margin:6px 0}
+
+
+/* fotos enviadas pelos clientes */
+.inbox{display:grid;gap:12px;margin:12px 0 0;padding:0;list-style:none;max-height:420px;overflow:auto}
+.env{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.env h3{font:800 16px/1.2 'Baloo 2',sans-serif;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.env h3 small{font:700 12px Nunito,sans-serif;color:var(--mut)}
+.env ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ft{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ft img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--bg);display:block}
+.ft b{display:block;font-size:15px;overflow-wrap:anywhere}.ft span{font-size:12px;color:var(--mut);font-weight:700}
+.ft .btn{min-height:40px;padding:0 12px;font-size:13px}
+.ft.usada{opacity:.6}
+.emp{color:var(--mut);font-size:14px;margin:10px 0 0}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.desk{position:static}.paper{width:min(100%,520px)}}
+@media(max-width:520px){main{padding-top:16px;gap:20px}.desk{padding:12px}.step{padding:18px 16px}.chips{gap:8px}.ed{grid-template-columns:96px minmax(0,1fr)}.ed svg{width:96px;height:96px}.top p{display:none}.top img{height:34px}}
+@media(prefers-reduced-motion:no-preference){.tabs button,.chips button,.btn{transition:background-color .15s,color .15s}}
+@media print{@page{size:210mm 297mm;margin:0}header,.panel,.note,.tabs{display:none!important}body,main,.desk{background:#fff;padding:0;margin:0;display:block;border-radius:0}.paper,.paper[hidden]{display:block!important;width:210mm;height:297mm;box-shadow:none;break-after:page}.paper .hit{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img id="logo" alt="Yup Petstore">
+    <div>
+      <h1>Bolas de Natal para imprimir</h1>
+      <p>Disco de 6,3 cm · 12 por folha A4 · frente e verso</p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="desk" aria-label="Folha A4">
+    <div class="tabs" role="group" aria-label="Lado da folha">
+      <button id="tf" aria-pressed="true">Frente</button><button id="tb" aria-pressed="false">Verso</button>
+    </div>
+    <div class="paper" id="pf"></div>
+    <div class="paper" id="pb" hidden></div>
+    <p class="note" id="nt">Toque num disco para editar a bola.</p>
+  </section>
+
+  <div class="panel">
+    <section class="step" id="s0" aria-labelledby="h2c">
+      <h2 id="h2c">Fotos dos clientes <small id="incnt"></small></h2>
+      <div id="inLogin">
+        <label for="ikey" style="margin-top:0">Chave da equipe</label>
+        <div class="row"><input type="text" id="ikey" autocomplete="off" spellcheck="false" style="flex:1 1 160px"><button class="btn" id="ikgo">Entrar</button></div>
+      </div>
+      <div id="inMain" hidden>
+        <div class="row"><button class="btn" id="inrf">Atualizar</button><label class="chk" style="margin:0"><input type="checkbox" id="inall"> Mostrar as já usadas</label></div>
+        <ul class="inbox" id="inbox" aria-live="polite"></ul>
+        <button class="ghost" id="inout">Sair da chave</button>
+      </div>
+      <p class="emp" id="inst" role="status"></p>
+    </section>
+    <section class="step" id="s1" aria-labelledby="edt">
+      <h2 id="edt">Bola 1</h2>
+      <ul class="chips" id="chips" aria-label="Escolher bola"></ul>
+      <div class="ed">
+        <svg id="thumb" viewBox="-33 -33 66 66" role="img" aria-label="Prévia da bola"></svg>
+        <div>
+          <div class="row">
+            <label class="file" for="ph">Escolher foto<input type="file" id="ph" accept="image/*"></label>
+            <button class="ghost" id="phx" hidden>Remover</button>
+          </div>
+          <div class="fr" id="fr" hidden role="group" aria-label="Enquadrar a foto">
+            <label class="rng" for="fz"><span>Zoom</span><input type="range" id="fz" min="1" max="3" step="0.05"></label>
+            <label class="rng" for="fx"><span>Lado</span><input type="range" id="fx" min="0" max="1" step="0.01"></label>
+            <label class="rng" for="fy"><span>Altura</span><input type="range" id="fy" min="0" max="1" step="0.01"></label>
+          </div>
+        </div>
+      </div>
+      <label for="nm">Nome do pet</label>
+      <input type="text" id="nm" maxlength="22" autocomplete="off" placeholder="ex.: Thor">
+      <label for="tu">Nome do tutor</label>
+      <input type="text" id="tu" maxlength="26" autocomplete="off" placeholder="ex.: Ana">
+      <div class="row" style="justify-content:space-between">
+        <label class="chk"><input type="checkbox" id="tp"> Escrever “Tutor:” antes</label>
+        <button class="ghost" id="tpa">Usar em todas</button>
+      </div>
+      <div class="row" id="lfRow" style="justify-content:space-between">
+        <label class="chk"><input type="checkbox" id="lfOn"> Logo Yup na frente</label>
+        <button class="ghost" id="lfa">Usar em todas</button>
+      </div>
+      <label for="art">Enfeites</label>
+      <select id="art"></select>
+      <label class="chk"><input type="checkbox" id="stOn"> Borda branca de adesivo <small style="color:var(--mut)">(todas)</small></label>
+      <div class="acts">
+        <button class="btn" id="cp">Copiar para todas</button>
+        <button class="btn" id="mix">Variar enfeites</button>
+      </div>
+    </section>
+
+    <section class="step" id="s2" aria-labelledby="h2v">
+      <h2 id="h2v">Verso <small id="vsub">igual em todas</small></h2>
+      <div class="row" id="hw" role="group" aria-label="Conteúdo do verso">
+        <button class="btn" data-v="0">Com texto</button><button class="btn" data-v="1">Só enfeite</button>
+      </div>
+      <p class="hwn" id="hwn" hidden>O verso sai só com o enfeite no alto e espaço livre para escrever à mão.</p>
+      <div id="vtx">
+      <div class="row" id="per" role="group" aria-label="Texto do verso" style="margin-top:8px">
+        <button class="btn" data-v="0">Igual em todas</button><button class="btn" data-v="1">Um por bola</button>
+      </div>
+      <label for="ti">Título</label>
+      <input type="text" id="ti" maxlength="20" autocomplete="off">
+      <label for="ms">Mensagem</label>
+      <textarea id="ms" maxlength="150" rows="3" aria-describedby="msc"></textarea>
+      <div class="row" style="justify-content:space-between">
+        <span class="cnt" id="msc">0/150</span>
+        <button class="ghost" id="pera" hidden>Usar este texto em todas</button>
+      </div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:12px">
+        <div class="row" id="bk" role="group" aria-label="Fundo do verso">
+          <button class="btn" data-v="creme">Creme</button><button class="btn" data-v="vermelho">Vermelho</button>
+        </div>
+        <label class="chk" id="logoL" style="margin:0"><input type="checkbox" id="logoOn"> Logo Yup</label>
+      </div>
+    </section>
+
+    <section class="step" id="s3" aria-labelledby="h2p">
+      <h2 id="h2p">Imprimir</h2>
+      <div class="row" id="fmt" role="group" aria-label="O que imprimir" style="margin-bottom:8px">
+        <button class="btn" data-v="bola">Bolas (frente e verso)</button><button class="btn" data-v="pol">Só polaroids</button>
+      </div>
+      <label class="chk" style="margin:0 0 10px"><input type="checkbox" id="cut"> <span id="cutT">Linha de corte na frente</span></label>
+      <button class="pri" id="dl">Baixar PDF A4 frente e verso</button>
+      <p id="st" role="status" aria-live="polite"></p>
+      <details>
+        <summary>Como imprimir e montar</summary>
+        <ol>
+          <li>Papel fotográfico A4 dupla face. Papel de um lado só não pega tinta no verso.</li>
+          <li>Imprima em <b>tamanho real (100%)</b>, sem “ajustar à página”. Cada disco mede 6,3 cm.</li>
+          <li>Frente e verso virando pela <b>borda longa</b>. Sem duplex: imprima a página 1, devolva a folha virada pela borda longa e imprima a página 2.</li>
+          <li>Teste antes em papel comum e olhe contra a luz para ver se os discos coincidem.</li>
+          <li>Recorte pela linha. Se ficar justo na bola, apare 1 mm: a arte tem sobra.</li>
+        </ol>
+      </details>
+    </section>
+  </div>
+</main>
+<script>
+const A=/*ASSETS*/;
+const FONTCSS=/*FONTCSS*/;
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const R=31.5,BL=33,COLS=3,ROWS=4,GX=5,GY=8;
+const CX=c=>105+(c-1)*(2*R+GX), CY=r=>148.5+(r-1.5)*(2*R+GY);
+const ARTS=[
+  ['p-gorro','Polaroid · gorro, estrela e patinha'],['p-prendedor','Polaroid · prendedor e bolinhas'],
+  ['p-noel','Polaroid · Papai Noel'],['p-boneco','Polaroid · boneco de neve'],['p-presente','Polaroid · pinheiro e presente'],
+  ['noel','Sem foto · Papai Noel com placa'],['guirlanda','Sem foto · guirlanda com patinha'],
+  ['casinha','Sem foto · casinha do pet'],['vazio','Deixar esta posição vazia']];
+const BACKORN={'p-gorro':'gorro','p-prendedor':'h-vermelha','p-noel':'noel-placa','p-boneco':'boneco-gorro','p-presente':'pinheiro','noel':'h-estrela','guirlanda':'h-vermelha','casinha':'h-estrela'};
+const MIX=['p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor'];
+const nd=a=>({art:a,name:'',tutor:'',tp:true,lf:true,fx:.5,fy:.5,fz:1});
+const DEF={v:2,ti:'Feliz Natal!',ms:'Muito amor, petiscos e lambeijos',bk:'creme',logo:true,cut:true,d:MIX.map(nd)};
+let S;
+try{S=JSON.parse(localStorage.getItem('bolas-yup2')||'null')}catch(e){}
+if(!S||!Array.isArray(S.d)||S.d.length!==12)S=structuredClone(DEF);
+if(typeof S.st!=='boolean')S.st=true;if(typeof S.hw!=='boolean')S.hw=false;
+S.d=S.d.map((d,i)=>{const o=Object.assign(nd('p-gorro'),d);if(!ARTS.some(a=>a[0]===o.art))o.art=MIX[i];return o});
+const photos={};let sel=0;
+const save=()=>{try{localStorage.setItem('bolas-yup2',JSON.stringify(S))}catch(e){}};
+// photos kept in this browser (IndexedDB) so a reload doesn't lose them
+const IDB={db:null,open(){return new Promise(ok=>{try{const r=indexedDB.open('bolas-yup',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{this.db=r.result;ok(this.db)};r.onerror=()=>ok(null)}catch(e){ok(null)}})},
+  tx(m){return this.db&&this.db.transaction('f',m).objectStore('f')},
+  put(k,v){try{const s=this.tx('readwrite');s&&(v?s.put(v,k):s.delete(k))}catch(e){}},
+  all(){return new Promise(ok=>{try{const s=this.tx('readonly');if(!s)return ok({});const o={},q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)};q.onerror=()=>ok({})}catch(e){ok({})}})}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// image placed by centre and width (mm), keeps aspect
+const im=(k,cx,cy,w,rot=0)=>{const a=A[k],h=w*a.h/a.w;return `<use href="#a-${k}" transform="translate(${cx} ${cy}) rotate(${rot}) translate(${(-w/2).toFixed(2)} ${(-h/2).toFixed(2)}) scale(${(w/a.w).toFixed(5)})"/>`};
+const defsFor=keys=>[...new Set(keys)].map(k=>`<image id="a-${k}" href="${A[k].u}" width="${A[k].w}" height="${A[k].h}"/>`).join('');
+
+function rng(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function snow(seed,n=26,m=0){const r=rng(seed*97+13);let o='';for(let i=0;i<n;i++){const a=r()*6.283,d=m+Math.sqrt(r())*(29.5-m);o+=`<circle cx="${(Math.cos(a)*d).toFixed(2)}" cy="${(Math.sin(a)*d).toFixed(2)}" r="${(.3+r()*.7).toFixed(2)}" fill="#fff" opacity="${(.45+r()*.5).toFixed(2)}"/>`}return o}
+const ground=`<path d="M-36 17 C-24 11 -12 15 -2 13 C10 11 22 9 36 15 L36 36 L-36 36Z" fill="#F4F9FE"/><path d="M-36 17 C-24 11 -12 15 -2 13 C10 11 22 9 36 15" fill="none" stroke="#D9EAF9" stroke-width="1.2"/><path d="M-36 23 C-20 20 -6 22 8 21 C20 20 28 19 36 21 L36 36 L-36 36Z" fill="#E7F1FB" opacity=".7"/>`;
+const stitch=(col,op)=>`<circle r="29.6" fill="none" stroke="${col}" stroke-width=".55" stroke-dasharray="1.6 1.2" opacity="${op}"/>`;
+
+function fit(t,size,min,maxW,font){const c=wrap.c||(wrap.c=document.createElement('canvas').getContext('2d'));c.font=font.replace('S','100px');const w=c.measureText(t).width/100;return Math.max(min,Math.min(size,maxW/w))}
+// the polaroid, same proportions as the cards on the TV clothesline (640 x 780, photo 572)
+const PW=37.5,PH=PW*780/640,PM=PW*34/640,PS=PW*572/640;
+function polaroid(i,rot,cy,o={}){const nw=o.nw||PW-4,nx=o.nx||0;
+  const d=S.d[i],ph=photos[i],x0=-PW/2,y0=-PH/2,px=x0+PM,py=y0+PM;let img='';
+  if(ph){const s=Math.max(PS/ph.w,PS/ph.h)*d.fz,dw=ph.w*s,dh=ph.h*s,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+    const ox=cl(PS/2-dw*d.fx,PS-dw,0),oy=cl(PS/2-dh*d.fy,PS-dh,0);
+    img=`<clipPath id="cp${i}"><rect x="${px}" y="${py}" width="${PS}" height="${PS}"/></clipPath><image href="${ph.u}" x="${(px+ox).toFixed(3)}" y="${(py+oy).toFixed(3)}" width="${dw.toFixed(3)}" height="${dh.toFixed(3)}" clip-path="url(#cp${i})"/>`}
+  else img=`<rect x="${px}" y="${py}" width="${PS}" height="${PS}" fill="#E9E5DC"/>${im('patinha',0,py+PS/2-2,11)}<text y="${(py+PS/2+8).toFixed(2)}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="2.6" fill="#8A8379">Sua foto aqui</text>`;
+  const pet=d.name.trim(),tu=d.tutor.trim(),tut=tu?(d.tp&&!/^tutor/i.test(tu)?'Tutor: '+tu:tu):'';
+  const ty=py+PS,strip=PH-PM-PS;let txt='';
+  if(pet){const fs=fit(pet,4.7,2.6,nw,'S Pacifico');txt+=`<text x="${nx}" y="${(ty+strip*(tut?.53:.66)).toFixed(2)}" text-anchor="middle" font-family="Pacifico" font-size="${fs.toFixed(2)}" fill="#C8001F">${esc(pet)}</text>`}
+  if(tut){const fs=fit(tut,2.4,1.5,nw,'800 S Nunito');txt+=`<text x="${nx}" y="${(ty+strip*(pet?.86:.6)).toFixed(2)}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="${fs.toFixed(2)}" fill="#5E5750">${esc(tut)}</text>`}
+  return `<g transform="translate(0 ${cy}) rotate(${rot})">${o.flat?'':`<rect x="${x0+.5}" y="${y0+1.1}" width="${PW}" height="${PH}" fill="#000" opacity=".22" filter="url(#sh)"/>`}<rect x="${x0}" y="${y0}" width="${PW}" height="${PH}" fill="url(#pa)"/>${img}<rect x="${px+.1}" y="${py+.1}" width="${PS-.2}" height="${PS-.2}" fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".2"/>${txt}</g>`;
+}
+
+function art(i){
+  const d=S.d[i],k=d.art;let keys=[],g='';
+  const P=(key,...a)=>{keys.push(key);const u=im(key,...a);return S.st?`<g filter="url(#stk)">${u}</g>`:u};
+  const pol=(rot,cy=0)=>{keys.push('patinha');return polaroid(i,rot,cy)};
+
+  const B=(key,x,y,box,rot)=>{const a=A[key];return P(key,x,y,Math.min(box,box*a.w/a.h),rot)};
+  // 4 enfeites espalhados, com tamanhos diferentes, fora da foto e da faixa dos nomes; o 1º de cada lista é o maior
+  const SL=[[[-23,-11.5,9.5,-10],[24,-5,6.5,10],[-24.5,5,6.5,8],[24.5,10,7.5,-6]],
+            [[23,-11.5,9.5,8],[-24,-7,7,-8],[-24.5,10,7.5,6],[24.5,4,6.5,-10]],
+            [[-23,-11,9,-6],[23,-12,7.5,12],[24.5,4.5,6.5,-4],[-24.5,10,7.5,10]]];
+  const Q=(s,m,...ks)=>ks.map((k,j)=>{const [x,y,b,r]=SL[s][j];return B(k,m?-x:x,y,b,m?-r:r)}).join('');
+  const CL=(dx,r)=>P('prendedor',dx,-28.5,3,r);
+  switch(k){
+    case 'p-gorro':g=ground+pol(-2)+CL(2,4)+Q(0,0,'gorro','h-estrela','patinha','h-vermelha');break;
+    case 'p-prendedor':g=ground+pol(2)+CL(0,0)+Q(1,0,'h-verde','h-vermelha','h-estrela','h-azul');break;
+    case 'p-noel':g=ground+pol(2)+CL(-2,-4)+Q(2,0,'noel-placa','h-vermelha','h-estrela','g-verde');break;
+    case 'p-boneco':g=ground+pol(-2)+CL(1,3)+Q(1,0,'boneco-gorro','h-azul','g-vermelho','h-estrela');break;
+    case 'p-presente':g=ground+pol(2)+CL(-1,-3)+Q(0,1,'pinheiro','h-estrela','g-vermelho','h-presente');break;
+    case 'noel':g=ground+P('noel-placa',0,-2,42);break;
+    case 'guirlanda':g=ground+P('guirlanda',0,-2,44)+P('patinha',0,-5,15);break;
+    case 'casinha':g=ground+P('casinha',0,1,40)+P('h-estrela',-19,-17,8)+P('h-estrela',20,-12,5.5);break;
+    default:return {g:'',keys:[]};
+  }
+  // logo discreta na neve, abaixo da polaroid e dentro da linha de corte
+  if(d.lf){keys.push('logo');g+=`<g filter="url(#tint)">${im('logo',0,26.6,9.6)}</g>`}
+  return {g:`<circle r="${BL}" fill="url(#rg)"/>`+snow(i+1)+stitch('#fff',.75)+g,keys};
+}
+
+function wrap(t,size,maxW,font){const c=wrap.c||(wrap.c=document.createElement('canvas').getContext('2d'));c.font=font.replace('S','100px');const words=t.trim().split(/\s+/);const L=[];let cur='';for(const w of words){const tr=cur?cur+' '+w:w;if(c.measureText(tr).width*size/100>maxW&&cur){L.push(cur);cur=w}else cur=tr}if(cur)L.push(cur);return L}
+
+// texto do verso: igual em todas, ou o da bola quando "um texto por bola" está ligado
+const txtOf=d=>S.per?{ti:d.ti??S.ti,ms:d.ms??S.ms}:{ti:S.ti,ms:S.ms};
+// encaixa enfeite, título, nome, mensagem (até 150 caracteres) e logo dentro do disco:
+// cada linha da mensagem quebra pela largura do círculo na altura dela; se não couber, tudo diminui um pouco
+const mw=(t,s,f)=>{const c=wrap.c||(wrap.c=document.createElement('canvas').getContext('2d'));c.font=f.replace('S','100px');return c.measureText(t).width*s/100};
+const RIN=28.3,cw=(y1,y2)=>{const m=Math.max(Math.abs(y1),Math.abs(y2));return m>=RIN?0:2*Math.sqrt(RIN*RIN-m*m)-7};
+const TIERS=[[1,3.3],[1,3.1],[.92,3],[.86,2.85],[.8,2.7],[.76,2.55],[.72,2.4],[.68,2.25],[.64,2.1]];
+const bfC=new Map();
+function backFit(ti,name,ms,logo,oa){
+  const key=[ti,name,ms,logo,oa.w,oa.h].join('\u0001');if(bfC.has(key))return bfC.get(key);
+  ti=(ti||'').trim();ms=(ms||'').trim().replace(/\s+/g,' ');
+  const NF='800 S Nunito',words=ms?ms.split(' '):[];let res=null;
+  for(const [c,s] of TIERS){
+    const oh=Math.min(9,9*oa.w/oa.h)*c*oa.h/oa.w,hT=ti?8.2*c:0,hN=name?6.4*c:0,hB=logo?11.6*c:0,gap=1.6*c,lh=s*1.3;
+    let y0=-20,out=null;
+    for(let pass=0;pass<3;pass++){
+      let y=y0+oh+gap;const r={c,s,yO:y0+oh/2,lines:[]};let bad=false;
+      if(hT){r.yT=y+hT-1.6*c;if(mw(ti,7.4*c,'S Pacifico')>cw(y,y+hT))bad=true;y+=hT+gap}
+      if(hN){r.yN=y+hN-1.3*c;if(mw(name,5.8*c,"800 S 'Baloo 2'")>cw(y,y+hN))bad=true;y+=hN+gap}
+      let cur='';
+      for(const w of words){const tr=cur?cur+' '+w:w;const W=cw(y,y+lh);
+        if(mw(tr,s,NF)<=W){cur=tr;continue}
+        if(!cur){bad=true;break}
+        r.lines.push([cur,y+s]);y+=lh;cur=w;if(mw(cur,s,NF)>cw(y,y+lh)){bad=true;break}}
+      if(cur&&!bad){r.lines.push([cur,y+s]);y+=lh}
+      if(r.lines.length&&hB)y+=gap;
+      r.yB=y+hB/2;if(hB&&24*c>cw(y,y+hB)+3)bad=true;y+=hB;
+      const tot=y-y0,ny=-tot/2-.5;
+      r.tot=tot;r.bad=bad||y0<-RIN+.5||y>RIN-.5;
+      out=r;if(Math.abs(ny-y0)<.05)break;y0=ny;
+    }
+    res=out;if(!out.bad)break;
+  }
+  bfC.set(key,res);if(bfC.size>400)bfC.clear();return res;
+}
+function back(i){
+  const d=S.d[i];if(d.art==='vazio')return {g:'',keys:[]};
+  const red=S.bk==='vermelho',fg=red?'#fff':'#D40000',tx=red?'#FFF4D6':'#2B1B14';
+  let keys=[],g=`<circle r="${BL}" fill="${red?'url(#rg)':'#FFF8EE'}"/>`+(red?snow(i+40,16,25):'')+stitch(red?'#fff':'#D40000',red?.75:.6);
+  const name=d.name.trim(),T=txtOf(d),logo=S.logo;
+  const ok=BACKORN[d.art]||'h-estrela',oa=A[ok];
+  if(S.hw){keys.push(ok);const w=Math.min(11,11*oa.w/oa.h);g+=(S.st?'<g filter="url(#stk)">':'')+im(ok,0,-21,w)+(S.st?'</g>':'');return {g,keys}}
+  const L=backFit(T.ti,name,T.ms,logo,oa);
+  const c=L.c,ow=Math.min(9,9*oa.w/oa.h)*c;
+  keys.push(ok);g+=(S.st?'<g filter="url(#stk)">':'')+im(ok,0,L.yO,ow)+(S.st?'</g>':'');
+  if(L.yT!=null)g+=`<text y="${L.yT.toFixed(2)}" text-anchor="middle" font-family="Pacifico" font-size="${(7.4*c).toFixed(2)}" fill="${fg}">${esc(T.ti)}</text>`;
+  if(L.yN!=null)g+=`<text y="${L.yN.toFixed(2)}" text-anchor="middle" font-family="'Baloo 2'" font-weight="800" font-size="${(5.8*c).toFixed(2)}" fill="${tx}">${esc(name)}</text>`;
+  L.lines.forEach(([l,y])=>{g+=`<text y="${y.toFixed(2)}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="${L.s.toFixed(2)}" fill="${tx}">${esc(l)}</text>`});
+  if(logo){const ly=L.yB;keys.push('logo');g+=(red?'':`<rect x="${(-12*c).toFixed(2)}" y="${(ly-5.2*c).toFixed(2)}" width="${(24*c).toFixed(2)}" height="${(10.4*c).toFixed(2)}" rx="${(5.2*c).toFixed(2)}" fill="#D40000"/>`)+im('logo',0,ly,(red?17:14.5)*c)}
+  return {g,keys};
+}
+
+const PDEF=`<linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1EEE6"/></linearGradient><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9"/></filter><filter id="tint" color-interpolation-filters="sRGB"><feFlood flood-color="#D40000"/><feComposite in2="SourceAlpha" operator="in"/></filter><filter id="stk" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius=".6" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/><feOffset in="d" dx=".15" dy=".35"/><feGaussianBlur stdDeviation=".35"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+// folha só de polaroids: tamanho igual ao da bola (cabe dentro dela), um enfeite na faixa de baixo, à direita, sem cobrir foto nem nomes
+function polart(i){
+  const d=S.d[i];if(d.art==='vazio')return {g:'',keys:[]};
+  const k=BACKORN[d.art]||'h-estrela',a=A[k],bx=7.5,w=Math.min(bx,bx*a.w/a.h),ox=PW/2-1.2-bx/2,oy=-PH/2+PM+PS+(PH-PM-PS)/2;
+  const l=-PW/2+1.5,r=ox-bx/2-.8,orn=im(k,ox,oy,w);
+  return {g:polaroid(i,0,0,{flat:1,nw:r-l,nx:((l+r)/2).toFixed(2)})+(S.st?`<g filter="url(#stk)">${orn}</g>`:orn),keys:['patinha',k]};
+}
+const POL=()=>S.fmt==='pol';
+function sheet(side,opt={}){
+  let body='',keys=[];
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const i=r*COLS+c,cc=side==='b'?COLS-1-c:c,x=CX(cc),y=CY(r);
+    const pm=side==='f'&&POL(),o=side==='b'?back(i):pm?polart(i):art(i);keys.push(...o.keys);
+    if(!o.g&&!opt.hits)continue;
+    if(pm){const rc=`x="${-PW/2}" y="${-PH/2}" width="${PW}" height="${PH}"`;body+=`<g transform="translate(${x} ${y})">${o.g}${S.cut&&o.g?`<rect ${rc} fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".18"/>`:''}${opt.hits?`<rect class="hit${i===sel?' on':''}" data-i="${i}" ${rc}/>`:''}</g>`;continue}
+    body+=`<g transform="translate(${x} ${y})">${o.g?`<g clip-path="url(#cl)">${o.g}</g>`:''}${side==='f'&&S.cut&&o.g?`<circle r="${R}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".18"/>`:''}${opt.hits?`<circle class="hit${i===sel?' on':''}" data-i="${i}" r="${R}"/>`:''}</g>`;
+  }
+  const lbl=side==='f'&&POL()?'POLAROIDS · página única · A4 em tamanho real (100%) · polaroid 3,75 × 4,57 cm, cabe na bola de 6,3 cm':(side==='f'?'FRENTE · página 1':'VERSO · página 2 (espelhada)')+' · A4 em tamanho real (100%) · disco 6,3 cm · duplex pela borda longa';
+  const W=opt.px?` width="${opt.px[0]}" height="${opt.px[1]}"`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297"${W}>${opt.fonts?`<style>${FONTCSS}</style>`:''}<defs><radialGradient id="rg" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#F01E22"/><stop offset=".6" stop-color="#D40000"/><stop offset="1" stop-color="#9E0000"/></radialGradient><clipPath id="cl"><circle r="${BL}"/></clipPath>${PDEF}${defsFor(keys)}</defs><rect width="210" height="297" fill="#fff"/><text x="105" y="7.6" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="2.3" fill="#9a9a9a">${lbl}</text>${body}</svg>`;
+}
+
+function thumb(){const o=POL()?polart(sel):art(sel);$('thumb').innerHTML=`<defs><radialGradient id="rgT" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#F01E22"/><stop offset=".6" stop-color="#D40000"/><stop offset="1" stop-color="#9E0000"/></radialGradient><clipPath id="clT"><circle r="${R}"/></clipPath>${PDEF}${defsFor(o.keys)}</defs>`+(o.g?`<g clip-path="url(#clT)">${o.g.replace(/url\(#rg\)/g,'url(#rgT)')}</g>`:`<circle r="${R}" fill="none" stroke="#999" stroke-dasharray="2 2" stroke-width=".6"/>`)}
+function chips(){$('chips').innerHTML=S.d.map((d,i)=>{const n=d.name.trim(),v=d.art==='vazio',p=!!photos[i];return `<li><button class="${v?'vz':''}${p?' ph':''}" data-i="${i}"${i===sel?' aria-current="true"':''} aria-label="Bola ${i+1}${n?', '+esc(n):''}${v?', vazia':p?', com foto':''}">${i+1}</button></li>`}).join('')}
+const title=()=>{const d=S.d[sel];$('edt').textContent=`Bola ${sel+1}`+(d.name.trim()?` · ${d.name.trim()}`:'')};
+function render(){
+  $('pf').innerHTML=sheet('f',{hits:1});$('pb').innerHTML=sheet('b',{hits:1});
+  const d=S.d[sel];title();
+  $('art').value=d.art;$('nm').value=d.name;$('tu').value=d.tutor;$('tp').checked=d.tp;$('lfOn').checked=d.lf;$('phx').hidden=!photos[sel];
+  $('fr').hidden=!photos[sel]||!d.art.startsWith('p-');$('fz').value=d.fz;$('fx').value=d.fx;$('fy').value=d.fy;
+  vfill();$('cut').checked=S.cut;$('logoOn').checked=S.logo;$('stOn').checked=S.st;
+  for(const b of $('hw').children)b.setAttribute('aria-pressed',+b.dataset.v===+!!S.hw);$('vtx').hidden=$('logoL').hidden=!!S.hw;$('hwn').hidden=!S.hw;
+  for(const b of $('bk').children)b.setAttribute('aria-pressed',b.dataset.v===S.bk);
+  const pm=POL();for(const b of $('fmt').children)b.setAttribute('aria-pressed',b.dataset.v===(pm?'pol':'bola'));
+  $('s2').hidden=$('tb').hidden=$('lfRow').hidden=pm;if(pm)show('f');$('cutT').textContent=pm?'Linha de corte':'Linha de corte na frente';
+  $('dl').textContent=pm?'Baixar PDF A4 dos polaroids':'Baixar PDF A4 frente e verso';
+  thumb();chips();save();
+}
+// light redraw while typing or dragging: only the front sheet and the thumbnail
+let raf=0;const soft=(both)=>{save();title();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{$('pf').innerHTML=sheet('f',{hits:1});if(both)$('pb').innerHTML=sheet('b',{hits:1});thumb()})};
+const pick=(i,go)=>{sel=+i;render();if(go&&innerWidth<=960)$('s1').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+let side='f';const show=s=>{if(s===side)return;side=s;$('pf').hidden=s!=='f';$('pb').hidden=s!=='b';$('tf').setAttribute('aria-pressed',s==='f');$('tb').setAttribute('aria-pressed',s==='b');$('nt').textContent=s==='f'?'Toque num disco para editar a bola.':'O verso sai espelhado: cada mensagem cai atrás da sua bola quando a folha vira pela borda longa.'};
+$('tf').onclick=()=>show('f');$('tb').onclick=()=>show('b');
+$('s1').addEventListener('focusin',()=>show('f'));$('s2').addEventListener('focusin',()=>show('b'));
+
+$('logo').src=A.logo.u;
+$('art').innerHTML=ARTS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+$('art').onchange=e=>{S.d[sel].art=e.target.value;render()};
+$('nm').oninput=e=>{S.d[sel].name=e.target.value;soft(1)};
+$('tu').oninput=e=>{S.d[sel].tutor=e.target.value;soft()};
+$('tp').onchange=e=>{S.d[sel].tp=e.target.checked;soft()};
+$('tpa').onclick=()=>{const v=S.d[sel].tp;S.d.forEach(d=>d.tp=v);render();$('st').textContent=v?'“Tutor:” ligado em todas as bolas.':'“Tutor:” desligado em todas as bolas.'};
+for(const k of ['fz','fx','fy'])$(k).oninput=e=>{S.d[sel][k]=+e.target.value;soft()};
+// verso: os campos mostram o texto comum ou o da bola escolhida
+function vfill(){const T=txtOf(S.d[sel]);$('ti').value=T.ti;$('ms').value=T.ms;$('msc').textContent=`${T.ms.length}/150`;
+  for(const b of $('per').children)b.setAttribute('aria-pressed',+b.dataset.v===+!!S.per);
+  $('pera').hidden=!S.per;$('vsub').textContent=S.per?`bola ${sel+1}`:'igual em todas'}
+const vset=(k,v)=>{if(S.per)S.d[sel][k]=v;else S[k]=v;$('msc').textContent=`${$('ms').value.length}/150`;$('pb').innerHTML=sheet('b',{hits:1});save()};
+$('ti').oninput=e=>vset('ti',e.target.value);$('ms').oninput=e=>vset('ms',e.target.value);
+$('per').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v==null)return;S.per=v==='1';render();$('st').textContent=S.per?'Agora cada bola tem o seu texto no verso. Escolha a bola e escreva.':'O verso voltou a usar o mesmo texto em todas as bolas.'};
+$('pera').onclick=()=>{const T=txtOf(S.d[sel]);S.ti=T.ti;S.ms=T.ms;S.d.forEach(d=>{delete d.ti;delete d.ms});render();$('st').textContent='Texto copiado para o verso de todas as bolas.'};
+$('cut').onchange=e=>{S.cut=e.target.checked;render()};
+$('logoOn').onchange=e=>{S.logo=e.target.checked;render()};
+$('stOn').onchange=e=>{S.st=e.target.checked;render()};
+$('lfOn').onchange=e=>{S.d[sel].lf=e.target.checked;soft()};
+$('lfa').onclick=()=>{const v=S.d[sel].lf;S.d.forEach(d=>d.lf=v);render();$('st').textContent=v?'Logo na frente ligada em todas as bolas.':'Logo na frente desligada em todas as bolas.'};
+$('hw').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.hw=v==='1';render()}};
+$('fmt').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.fmt=v;render()}};
+$('bk').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.bk=v;render()}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.i)};
+for(const p of ['pf','pb'])$(p).onclick=e=>{const h=e.target.closest('.hit');if(h)pick(h.dataset.i,1)};
+$('cp').onclick=()=>{const s=S.d[sel];S.d.forEach((d,i)=>{if(i===sel)return;Object.assign(d,structuredClone(s));if(photos[sel]){photos[i]=photos[sel];IDB.put('p'+i,photos[sel])}else{delete photos[i];IDB.put('p'+i,null)}});render();$('st').textContent=`Bola ${sel+1} copiada para as outras 11.`};
+$('mix').onclick=()=>{S.d.forEach((d,i)=>{if(d.art!=='vazio')d.art=MIX[i]});render()};
+$('phx').onclick=()=>{delete photos[sel];IDB.put('p'+sel,null);render()};
+$('ph').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{const s=Math.min(1,1200/Math.min(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const ph={u:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height};photos[sel]=ph;IDB.put('p'+sel,ph);
+    const d=S.d[sel];d.fx=d.fy=.5;d.fz=1;if(!d.art.startsWith('p-'))d.art=MIX[sel];URL.revokeObjectURL(u);$('st').textContent='';render()};
+  img.onerror=()=>{$('st').textContent='Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.'};img.src=u};
+IDB.open().then(()=>IDB.all()).then(o=>{let n=0;for(const k in o){const i=+k.slice(1);if(o[k]&&o[k].u&&i>=0&&i<12){photos[i]=o[k];n++}}if(n)render()});
+
+function raster(side){return new Promise((ok,no)=>{const W=2480,H=3508,svg=sheet(side,{fonts:1,px:[W,H]}),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image();
+  img.onload=()=>{setTimeout(()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.93))}catch(e){no(e)}},150)};
+  img.onerror=no;img.src=u})}
+
+let dlNs=null;
+(async()=>{try{dlNs=await window.claude?.use?.('downloads')}catch(e){}})();
+$('dl').onclick=async()=>{
+  const b=$('dl'),st=$('st');
+  if(!window.jspdf){st.textContent='O gerador de PDF ainda não carregou. Espere um instante e tente de novo.';return}
+  b.disabled=true;b.textContent='Gerando PDF…';b.setAttribute('aria-busy','true');st.textContent='Montando a frente em 300 dpi…';
+  try{
+    await document.fonts.ready;
+    const pm=POL(),fn=pm?'bolas-natal-yup-polaroids-A4.pdf':'bolas-natal-yup-A4-frente-verso.pdf',ok=pm?'Imprima em tamanho real (100%), só a frente.':'Imprima em tamanho real (100%), frente e verso pela borda longa.';
+    const f=await raster('f');const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});doc.addImage(f,'JPEG',0,0,210,297);
+    if(!pm){st.textContent='Montando o verso…';const v=await raster('b');doc.addPage();doc.addImage(v,'JPEG',0,0,210,297)}
+    const blob=doc.output('blob');
+    if(!dlNs){// fora do Claude (ex.: Cloudflare): download normal do navegador
+      const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      st.textContent='PDF baixado. '+ok;return}
+    st.textContent='Confirme o download na janela que abriu…';
+    await dlNs.save({filename:fn,data:blob});
+    st.textContent='PDF salvo. '+ok;
+  }catch(e){st.textContent=e&&e.code==='declined'?'Download cancelado.':'Não deu para gerar o PDF: '+((e&&e.message)||'erro desconhecido')+'.'}
+  finally{b.disabled=false;b.textContent=POL()?'Baixar PDF A4 dos polaroids':'Baixar PDF A4 frente e verso';b.removeAttribute('aria-busy')}
+};
+
+// ---- fotos enviadas pelos clientes (Supabase) ----
+const SB='/*SB_URL*/',SBK='/*SB_KEY*/',SBH={apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'};
+const pub=p=>`${SB}/storage/v1/object/public/fotos-pets/${p}`;
+let ikey='';try{ikey=localStorage.getItem('yup-chave')||''}catch(e){}
+let inRows=[];
+const rpc=async(fn,body)=>{const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:SBH,body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||('erro '+r.status)),{bad:/chave/.test(j&&j.message||'')});return j};
+const free=()=>S.d.findIndex((d,i)=>!photos[i]&&d.art!=='vazio'&&!d.name.trim());
+function inDraw(){
+  $('inLogin').hidden=!!ikey;$('inMain').hidden=!ikey;
+  const nov=inRows.filter(r=>r.status==='nova').length;$('incnt').textContent=ikey?(nov?`${nov} nova${nov>1?'s':''}`:''):'';
+  if(!ikey){$('inbox').innerHTML='';return}
+  const g=new Map();for(const r of inRows){if(!g.has(r.envio))g.set(r.envio,[]);g.get(r.envio).push(r)}
+  if(!g.size){$('inbox').innerHTML='';$('inst').textContent=$('inall').checked?'Nenhuma foto enviada ainda.':'Nenhuma foto nova. Quando um cliente mandar, toque em Atualizar.';return}
+  $('inst').textContent='';
+  $('inbox').innerHTML=[...g.values()].map(rs=>{const r0=rs[0],dt=new Date(r0.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),nv=rs.filter(r=>r.status==='nova');
+    return `<li class="env"><h3>${esc(r0.tutor)} <small>${dt}</small></h3><ul>${rs.map(r=>`<li class="ft${r.status==='usada'?' usada':''}"><img src="${pub(r.path)}" alt="" loading="lazy"><div><b>${esc(r.pets)}</b><span>${r.status==='usada'?'já usada':'nova'}</span></div><button class="btn" data-put="${r.id}">${r.status==='usada'?'Usar de novo':'Pôr na bola'}</button></li>`).join('')}</ul>${nv.length>1?`<div class="row" style="margin-top:8px"><button class="btn" data-all="${r0.envio}" style="flex:1">Pôr as ${nv.length} fotos de ${esc(r0.tutor)}</button></div>`:''}</li>`}).join('');
+}
+async function inLoad(){if(!ikey)return;$('inst').textContent='Buscando fotos…';
+  try{inRows=await rpc('admin_fotos',{chave:ikey,todas:$('inall').checked});inDraw()}
+  catch(e){if(e.bad){ikey='';try{localStorage.removeItem('yup-chave')}catch(_){}inRows=[];inDraw();$('inst').textContent='Essa chave não confere. Confira e tente de novo.'}else $('inst').textContent='Não consegui buscar as fotos agora. Confira a internet e toque em Atualizar.'}}
+const loadImg=u=>new Promise((ok,no)=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>ok(img);img.onerror=no;img.src=u});
+async function inPut(rs){const done=[];
+  for(const r of rs){const i=free();if(i<0){$('inst').textContent=done.length?`Coloquei ${done.length}. A folha encheu: libere uma bola (remova a foto ou o nome) para pôr o resto.`:'A folha está cheia. Remova a foto e o nome de uma bola para liberar espaço.';break}
+    try{const img=await loadImg(pub(r.path)),s=Math.min(1,1200/Math.min(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const ph={u:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height};photos[i]=ph;IDB.put('p'+i,ph);
+      const d=S.d[i];d.name=r.pets;d.tutor=r.tutor;d.fx=d.fy=.5;d.fz=1;if(!d.art.startsWith('p-'))d.art=MIX[i];done.push({r,i})}
+    catch(e){$('inst').textContent=`Não consegui baixar a foto de ${r.pets}. Tente de novo.`;break}}
+  if(!done.length)return;sel=done[0].i;render();
+  try{await rpc('admin_marcar',{chave:ikey,ids:done.map(x=>x.r.id),novo:'usada'})}catch(e){}
+  for(const x of done)x.r.status='usada';if(!$('inall').checked)inRows=inRows.filter(r=>r.status==='nova');inDraw();
+  $('st').textContent='';$('inst').textContent=done.length===1?`${done[0].r.pets} foi para a bola ${done[0].i+1}.`:`${done.length} fotos foram para as bolas ${done.map(x=>x.i+1).join(', ')}.`;
+}
+$('ikgo').onclick=()=>{const v=$('ikey').value.trim();if(!v){$('inst').textContent='Digite a chave da equipe.';return}ikey=v;try{localStorage.setItem('yup-chave',v)}catch(e){}$('ikey').value='';inDraw();inLoad()};
+$('ikey').onkeydown=e=>{if(e.key==='Enter')$('ikgo').click()};
+$('inrf').onclick=inLoad;$('inall').onchange=inLoad;
+$('inout').onclick=()=>{ikey='';inRows=[];try{localStorage.removeItem('yup-chave')}catch(e){}$('inst').textContent='';inDraw()};
+$('inbox').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.put){const r=inRows.find(x=>x.id===b.dataset.put);if(r)inPut([r])}
+  else if(b.dataset.all)inPut(inRows.filter(x=>x.envio===b.dataset.all&&x.status==='nova'))};
+inDraw();inLoad();
+window.__sheet=sheet;window.__raster=raster;window.__photo=(i,ph)=>{photos[i]=ph;render()};window.__S=S;window.__render=render;
+document.fonts.ready.then(render);render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto do seu pet · Natal Yup</title>
+<meta name="description" content="Envie até 4 fotos do seu pet para a bola de Natal da Yup Petstore.">
+<style>
+/* Página do cliente: mandar até 4 fotos do pet com o nome. Mesma identidade da ferramenta das bolas:
+   vermelho #D40000 no topo e no botão principal, creme de papel no resto, Baloo 2 nos títulos e Nunito no corpo. */
+/*FONTS*/
+:root{color-scheme:light;--bg:#F7F1E8;--card:#fff;--ink:#2B1B14;--mut:#6E5F55;--line:#E6DCCF;--field:#8C7B6E;--red:#D40000;--ok:#1F7A3A;--r:16px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;min-height:100vh;min-height:100dvh}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button,label{touch-action:manipulation}
+header{background:var(--red);color:#fff;border-bottom:1.5px dashed rgba(255,255,255,.55);box-shadow:0 1.5px 0 var(--red)}
+.top{max-width:760px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:14px}
+.top img{height:38px;width:auto}
+h1{font:800 clamp(22px,5vw,28px)/1.1 'Baloo 2',sans-serif;margin:0}
+.top p{margin:2px 0 0;font-size:14px;font-weight:700;opacity:.92}
+main{max-width:760px;margin:0 auto;padding:22px 18px 64px}
+.hi{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+h2{font:800 24px/1.2 'Baloo 2',sans-serif;margin:0}
+.lead{color:var(--mut);margin:0 0 20px;max-width:52ch}
+.ghost{border:0;background:none;min-height:44px;padding:0 2px;color:var(--red);text-decoration:underline;text-underline-offset:3px;font:800 14px Nunito,sans-serif;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
+.pick{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1;border-radius:12px;border:2px dashed var(--field);background:var(--bg);color:var(--mut);font-weight:800;cursor:pointer;overflow:hidden;text-align:center;padding:8px}
+.pick svg{width:40px;height:40px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick.has{border-style:solid;border-color:var(--line)}
+.slot label.nm{font-weight:800;font-size:14px;margin:0}
+input[type=text]{width:100%;font:600 16px Nunito,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--field);border-radius:10px;padding:9px 12px;min-height:46px}
+input[aria-invalid=true]{border-color:var(--red);background:#FFF3F1}
+.srow{display:flex;justify-content:space-between;align-items:center;min-height:24px}
+.srow span{font:800 15px 'Baloo 2',sans-serif;color:var(--mut)}
+.pri{width:100%;min-height:54px;border-radius:999px;border:0;background:var(--red);color:#fff;font:800 18px Nunito,sans-serif;cursor:pointer;margin-top:22px}
+.pri:disabled{opacity:.6;cursor:progress}
+.msg{font-weight:700;margin:12px 0 0;min-height:1.5em}
+.msg.err{color:var(--red)}
+.tip{color:var(--mut);font-size:14px;margin:14px 0 0}
+.done{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px 20px}
+.done h2{font:400 34px/1.2 Pacifico,cursive;color:var(--red);margin:0 0 8px}
+.done .pri{max-width:320px}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(420px,calc(100vw - 32px));width:100%;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink)}
+dialog::backdrop{background:rgba(43,27,20,.55)}
+dialog form{padding:26px 22px 22px}
+dialog h2{font:400 28px/1.2 Pacifico,cursive;color:var(--red);margin:0 0 6px}
+dialog p{margin:0 0 16px;color:var(--mut)}
+dialog label{display:block;font-weight:800;font-size:14px;margin:0 0 4px}
+dialog .pri{margin-top:16px}
+@media(max-width:480px){.grid{gap:10px}.slot{padding:9px}.top p{display:none}}
+@media(prefers-reduced-motion:no-preference){.pick,.pri{transition:opacity .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<header><div class="top"><img id="logo" alt="Yup Petstore"><div><h1>Bola de Natal do seu pet</h1><p>Mande a foto e a gente monta a bola</p></div></div></header>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="df" method="dialog" novalidate>
+    <h2 id="dt">Olá!</h2>
+    <p>Antes de mandar as fotos, como você se chama? É o nome que vai na bola como tutor.</p>
+    <label for="tu">Seu nome</label>
+    <input type="text" id="tu" maxlength="30" autocomplete="given-name" placeholder="ex.: Ana" required>
+    <p class="msg err" id="tue" role="alert"></p>
+    <button class="pri" type="submit">Continuar</button>
+  </form>
+</dialog>
+
+<main>
+  <section id="up" hidden>
+    <div class="hi"><h2 id="ola">Olá!</h2><button class="ghost" id="tch" type="button">Trocar nome</button></div>
+    <p class="lead">Escolha até 4 fotos. Em cada uma, escreva o nome do pet que aparece nela. Se tiver mais de um pet na mesma foto, escreva os nomes juntos, por exemplo “Thor e Mel”.</p>
+    <ul class="grid" id="grid"></ul>
+    <button class="pri" id="go" type="button">Enviar fotos</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="tip">Dica: fotos com o pet de frente, bem iluminadas e de perto ficam mais bonitas na bola.</p>
+  </section>
+  <section class="done" id="ok" hidden aria-labelledby="okt">
+    <h2 id="okt">Recebemos!</h2>
+    <p id="okm">Suas fotos chegaram. Agora é com a gente.</p>
+    <button class="pri" id="more" type="button">Mandar outra foto</button>
+  </section>
+</main>
+
+<script>
+{
+const SB='/*SB_URL*/',KEY='/*SB_KEY*/',BUCKET='fotos-pets',MAX=4;
+const $=id=>document.getElementById(id);
+$('logo').src='/*LOGO*/';
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tutor='';const slots=Array.from({length:MAX},()=>({blob:null,url:'',pets:''}));
+
+// pop-up do nome do tutor
+const dlg=$('dlg');
+dlg.addEventListener('cancel',e=>{if(!tutor)e.preventDefault()});
+$('df').addEventListener('submit',e=>{const v=$('tu').value.trim().replace(/\s+/g,' ');
+  if(!v){e.preventDefault();$('tue').textContent='Escreva o seu nome para continuar.';$('tu').setAttribute('aria-invalid','true');$('tu').focus();return}
+  tutor=v;try{localStorage.setItem('yup-tutor',v)}catch(_){}$('tu').removeAttribute('aria-invalid');$('tue').textContent='';
+  $('ola').textContent=`Olá, ${v}!`;$('up').hidden=false;$('ok').hidden=true});
+const ask=()=>{try{$('tu').value=localStorage.getItem('yup-tutor')||$('tu').value}catch(_){}dlg.showModal();$('tu').focus()};
+$('tch').onclick=ask;
+
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function draw(){$('grid').innerHTML=slots.map((s,i)=>`<li class="slot">
+  <div class="srow"><span>Foto ${i+1}</span>${s.blob?`<button class="ghost" type="button" data-x="${i}">Remover</button>`:''}</div>
+  <label class="pick${s.blob?' has':''}" for="f${i}">${s.blob?`<img src="${s.url}" alt="Foto ${i+1} escolhida">`:CAM+'<span>Escolher foto</span>'}
+    <input type="file" id="f${i}" accept="image/*" data-i="${i}"${s.blob?' aria-label="Trocar a foto '+(i+1)+'"':''}></label>
+  <label class="nm" for="n${i}">Nome do pet</label>
+  <input type="text" id="n${i}" data-n="${i}" maxlength="30" autocomplete="off" placeholder="${i?'ex.: Mel':'ex.: Thor'}" value="${esc(s.pets)}">
+</li>`).join('')}
+$('grid').addEventListener('input',e=>{const i=e.target.dataset.n;if(i!=null){slots[i].pets=e.target.value;e.target.removeAttribute('aria-invalid')}});
+$('grid').addEventListener('click',e=>{const i=e.target.dataset.x;if(i!=null){URL.revokeObjectURL(slots[i].url);Object.assign(slots[i],{blob:null,url:''});draw()}});
+$('grid').addEventListener('change',async e=>{const i=e.target.dataset.i,f=e.target.files&&e.target.files[0];if(i==null||!f)return;
+  $('msg').className='msg';$('msg').textContent='Preparando a foto…';
+  try{const b=await shrink(f);if(slots[i].url)URL.revokeObjectURL(slots[i].url);slots[i].blob=b;slots[i].url=URL.createObjectURL(b);$('msg').textContent='';draw();$('n'+i).focus()}
+  catch(_){$('msg').className='msg err';$('msg').textContent='Não consegui abrir essa foto. Tente outra, em JPG ou PNG.'}});
+
+// reduz a foto para no máximo 1600 px no lado maior, em JPEG
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('jpeg')),'image/jpeg',.88)};
+  img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};img.src=u})}
+
+const H={apikey:KEY,Authorization:'Bearer '+KEY};
+async function send(envio,s){const path=`${envio}/${uuid()}.jpg`;
+  let r=await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{...H,'Content-Type':'image/jpeg','x-upsert':'false'},body:s.blob});
+  if(!r.ok)throw new Error('upload '+r.status);
+  r=await fetch(`${SB}/rest/v1/fotos`,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({envio,tutor,pets:s.pets.trim().replace(/\s+/g,' '),path})});
+  if(!r.ok)throw new Error('dados '+r.status)}
+
+$('go').onclick=async()=>{const m=$('msg'),b=$('go');m.className='msg';
+  const list=slots.filter(s=>s.blob);
+  if(!list.length){m.className='msg err';m.textContent='Escolha pelo menos uma foto.';return}
+  const miss=slots.findIndex(s=>s.blob&&!s.pets.trim());
+  if(miss>=0){m.className='msg err';m.textContent=`Escreva o nome do pet da foto ${miss+1}.`;$('n'+miss).setAttribute('aria-invalid','true');$('n'+miss).focus();return}
+  b.disabled=true;b.setAttribute('aria-busy','true');const envio=uuid();let n=0;
+  try{for(const s of list){m.textContent=`Enviando foto ${n+1} de ${list.length}…`;await send(envio,s);n++}
+    slots.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);Object.assign(s,{blob:null,url:'',pets:''})});draw();
+    $('okm').textContent=n===1?`${tutor}, sua foto chegou. Agora é com a gente!`:`${tutor}, suas ${n} fotos chegaram. Agora é com a gente!`;
+    $('up').hidden=true;$('ok').hidden=false;m.textContent='';$('okt').focus?.()}
+  catch(e){m.className='msg err';m.textContent=n?`Só ${n} de ${list.length} fotos foram. Confira a internet e toque em Enviar de novo para mandar as que faltam.`:'Não deu para enviar agora. Confira a internet e tente de novo.';
+    if(n){let k=0;slots.forEach(s=>{if(s.blob&&k<n){URL.revokeObjectURL(s.url);Object.assign(s,{blob:null,url:'',pets:''});k++}});draw()}}
+  finally{b.disabled=false;b.removeAttribute('aria-busy')}};
+$('more').onclick=()=>{$('ok').hidden=true;$('up').hidden=false;$('msg').textContent=''};
+
+draw();ask();
+}
+</script>
+</body>
+</html>
