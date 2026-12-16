@@ -6,7 +6,7 @@ Dois sites estáticos no Cloudflare Workers e um banco no Supabase.
 |---|---|---|
 | `foto-pet/` | `foto-pet` | Página do cliente: pop-up com o nome do tutor, até 4 fotos, nome do pet em cada uma. |
 | `a4/` | `imprimir` | Ferramenta das bolas de Natal (12 discos de 6,3 cm por A4, frente e verso). O passo "Fotos dos clientes" puxa as fotos enviadas e preenche as bolas. |
-| `video/` | `natalyup` | Gerador de cartão e vídeo de Natal (público). Com `?equipe` no endereço aparece o painel "Fotos dos clientes": entra com a chave da equipe e põe as fotos de um envio no cartão para gerar a imagem e o vídeo. Não muda o status da foto (isso é do A4); o "vídeo feito" fica marcado só no aparelho. |
+| `video/` | `natalyup` | Gerador de cartão e vídeo de Natal (público). Com `?equipe` no endereço aparece o painel "Fotos dos clientes": entra com a chave da equipe e gera sozinho um vídeo para cada envio (até 4 fotos, nome dos pets, estilo, cenário e mensagem sorteados por envio), deixando "Baixar vídeo" e "Baixar todos os prontos". Revê a lista a cada 2 minutos enquanto a página está aberta. Não muda o status da foto (isso é do A4); "já baixado" fica marcado só no aparelho. |
 | `supabase/` | | `schema.sql` (tabela `fotos`, bucket `fotos-pets`, funções da equipe) e `config.json` (URL e chave pública). |
 
 ## Montar e publicar

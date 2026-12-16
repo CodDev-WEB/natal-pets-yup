@@ -124,6 +124,9 @@ button:focus-visible,input:focus-visible,.add:focus-within{outline:3px solid var
 .env ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .env li{width:76px;font-size:12px;font-weight:700;line-height:1.25;text-align:center}
 .env li img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block;margin-bottom:4px;background:var(--pan)}
+.env .pg{height:8px;border-radius:99px;background:var(--pan);overflow:hidden;margin:4px 0 8px}.env .pg i{display:block;height:100%;background:var(--d)}
+.env .bt{display:flex;gap:8px;flex-wrap:wrap}.env .tg.ok{background:#1E9E55;color:#fff}
+.eq .chk{margin-top:4px}
 .eqm{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--mut)}
 #rc{position:fixed;left:-9999px;top:0;width:10px;height:10px}
 [hidden]{display:none!important}
@@ -178,7 +181,8 @@ button:focus-visible,input:focus-visible,.add:focus-within{outline:3px solid var
           <div class="row"><input type="text" id="eqKey" autocomplete="off" spellcheck="false"><button class="btn" id="eqGo">Entrar</button></div>
         </div>
         <div id="eqMain" hidden>
-          <div class="row"><button class="btn" id="eqRf">Atualizar</button><button class="btn gh" id="eqOut">Sair da chave</button></div>
+          <div class="row"><button class="btn" id="eqAll" disabled>Baixar todos os prontos</button><button class="btn gh" id="eqRf">Atualizar</button><button class="btn gh" id="eqOut">Sair da chave</button></div>
+          <label class="chk"><input type="checkbox" id="eqAuto" checked> Gerar os vídeos sozinho assim que as fotos chegam</label>
           <ul class="eqs" id="eqList" aria-live="polite"></ul>
         </div>
         <p class="eqm" id="eqSt" role="status"></p>
@@ -736,7 +740,7 @@ const SB='/*SB_URL*/',SBK='/*SB_KEY*/';
 const sbPub=p=>`${SB}/storage/v1/object/public/fotos-pets/${p}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>String(s??'').trim().toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
-let eqKey='',eqRows=[],eqCur=null,eqVid={};
+let eqKey='',eqRows=[],eqCur=null,eqVid={},eqOut={},eqJob=null,eqBusy=false,eqTimer=0,eqFail={};
 try{eqKey=localStorage.getItem('yup-chave')||'';eqVid=JSON.parse(localStorage.getItem('npy-vid')||'{}')}catch(e){}
 const eqRpc=async(fn,body)=>{const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||('erro '+r.status)),{bad:/chave/.test(j&&j.message||'')});return j};
@@ -746,34 +750,65 @@ function eqDraw(){
   $('eqIn').hidden=!!eqKey;$('eqMain').hidden=!eqKey;
   if(!eqKey){$('eqList').innerHTML='';$('eqCnt').textContent='';return}
   const g=new Map();for(const r of eqRows){if(!g.has(r.envio))g.set(r.envio,[]);g.get(r.envio).push(r)}
-  const pend=[...g.keys()].filter(k=>!eqVid[k]).length;$('eqCnt').textContent=g.size?`${pend} sem vídeo`:'';
+  const ready=Object.keys(eqOut).length,pend=[...g.keys()].filter(k=>!eqOut[k]&&!eqVid[k]&&!eqFail[k]).length;
+  $('eqCnt').textContent=g.size?[ready?`${ready} pronto${ready>1?'s':''}`:'',pend?`${pend} na fila`:''].filter(Boolean).join(' · '):'';
+  $('eqAll').disabled=!ready||eqBusy;
   if(!g.size){$('eqList').innerHTML='';return}
   $('eqList').innerHTML=[...g.values()].map(rs=>{const r0=rs[0],dt=new Date(r0.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
       a4=rs.every(r=>r.status==='usada'),vd=eqVid[r0.envio];
-    return `<li class="env"><h3>${esc(cap(r0.tutor))} <small>${dt}</small>${vd?'<span class="tg">vídeo feito</span>':''}${a4?'<span class="tg">já no A4</span>':''}</h3><ul>${rs.slice(0,4).map(r=>`<li><img src="${sbPub(r.path)}" alt="" loading="lazy">${esc(cap(r.pets))}</li>`).join('')}</ul><button class="btn" data-env="${r0.envio}">${eqCur===r0.envio?'No cartão agora':rs.length>1?`Usar as ${Math.min(4,rs.length)} fotos`:'Usar esta foto'}</button></li>`}).join('')}
+    const o=eqOut[r0.envio],job=eqJob&&eqJob.env===r0.envio;
+    const tag=o?'<span class="tg ok">vídeo pronto</span>':job?'<span class="tg">gerando…</span>':eqFail[r0.envio]?'<span class="tg">não deu certo</span>':vd?'<span class="tg">já baixado</span>':$('eqAuto').checked?'<span class="tg">na fila</span>':'';
+    const bt=o?`<button class="btn" data-dl="${r0.envio}">Baixar vídeo</button><button class="btn gh" data-env="${r0.envio}">Ajustar à mão</button>`
+      :`<button class="btn${vd?' gh':''}" data-gen="${r0.envio}"${eqBusy?' disabled':''}>${vd?'Gerar de novo':'Gerar agora'}</button><button class="btn gh" data-env="${r0.envio}"${eqBusy?' disabled':''}>${eqCur===r0.envio?'No cartão agora':'Ajustar à mão'}</button>`;
+    return `<li class="env"><h3>${esc(cap(r0.tutor))} <small>${dt}</small>${tag}${a4?'<span class="tg">já no A4</span>':''}</h3><ul>${rs.slice(0,4).map(r=>`<li><img src="${sbPub(r.path)}" alt="" loading="lazy">${esc(cap(r.pets))}</li>`).join('')}</ul>${job?`<div class="pg"><i style="width:${Math.round(eqJob.p*100)}%"></i></div>`:''}<div class="bt">${bt}</div></li>`}).join('')}
 async function eqLoad(){if(!eqKey)return;eqSt('Buscando fotos…');
-  try{eqRows=await eqRpc('admin_fotos',{chave:eqKey,todas:true});eqSt(eqRows.length?'':'Nenhuma foto enviada ainda. Quando um cliente mandar, toque em Atualizar.');eqDraw()}
+  try{eqRows=await eqRpc('admin_fotos',{chave:eqKey,todas:true});eqSt(eqRows.length?'':'Nenhuma foto enviada ainda. Quando um cliente mandar, toque em Atualizar.');eqDraw();eqRun()}
   catch(e){if(e.bad){eqKey='';try{localStorage.removeItem('yup-chave')}catch(_){}eqRows=[];eqDraw();eqSt('Essa chave não confere. Confira e tente de novo.')}else eqSt('Não consegui buscar as fotos agora. Confira a internet e toque em Atualizar.')}}
 function loadUrl(u){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
   im.onload=()=>{const m=2000,s=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
     const tc=document.createElement('canvas'),ts=160/Math.min(cv.width,cv.height);tc.width=Math.round(cv.width*ts);tc.height=Math.round(cv.height*ts);tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
     res({img:cv,zoom:1,ox:0,oy:0,th:tc.toDataURL('image/jpeg',.75)})};
   im.onerror=()=>res(null);im.src=u})}
-async function eqUse(env){const rs=eqRows.filter(r=>r.envio===env).slice(0,4);if(!rs.length)return;eqSt(`Baixando as fotos de ${cap(rs[0].tutor)}…`);
+async function eqUse(env,auto){if(eqBusy&&!auto)return false;const rs=eqRows.filter(r=>r.envio===env).slice(0,4);if(!rs.length)return;eqSt(`Baixando as fotos de ${cap(rs[0].tutor)}…`);
   const ps=[];for(const r of rs){const p=await loadUrl(sbPub(r.path));if(p)ps.push(p)}
-  if(!ps.length){eqSt('Não consegui baixar as fotos. Tente de novo.');return}
-  S.photos=ps;S.ai=0;S.name=petsName(rs);keep();$('nm').value=S.name;eqCur=env;
+  if(!ps.length){eqSt('Não consegui baixar as fotos. Tente de novo.');return false}
+  S.photos=ps;S.ai=0;S.name=petsName(rs);if(!auto)keep();$('nm').value=S.name;eqCur=env;if(auto)return true;
   photos();render();scenes();eqDraw();
   eqSt(`${ps.length===1?'A foto':'As '+ps.length+' fotos'} de ${cap(rs[0].tutor)} ${ps.length===1?'está':'estão'} no cartão${ps.length<rs.length?' (uma não abriu)':''}. Ajuste e toque em Gerar vídeo.`);
-  $('pv').scrollIntoView({behavior:'smooth',block:'start'})}
-const eqDone=()=>{if(!eqCur)return;eqVid[eqCur]=Date.now();try{localStorage.setItem('npy-vid',JSON.stringify(eqVid))}catch(e){}eqDraw()};
+  $('pv').scrollIntoView({behavior:'smooth',block:'start'});return true}
+const eqMark=env=>{eqVid[env]=Date.now();try{localStorage.setItem('npy-vid',JSON.stringify(eqVid))}catch(e){}};
+const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function eqDl(env){const o=eqOut[env];if(!o)return;dlLink(o.file,o.blob);eqMark(env);eqDraw()}
+/* escolhas automáticas: estilo, cenário, mensagem e medidor sorteados por envio (o mesmo envio sai sempre igual) */
+function eqLook(env){let h=0;for(const ch of env)h=Math.imul(h^ch.charCodeAt(0),16777619);const r=rng(h>>>0),pk=Object.keys(TH);
+  return{pet:pk[Math.floor(r()*pk.length)],scene:SCENES[Math.floor(r()*SCENES.length)][0],msg:MSGS[Math.floor(r()*MSGS.length)],meter:Math.round(60+r()*40)}}
+async function eqGen(env){if(eqBusy)return;const rs=eqRows.filter(r=>r.envio===env);if(!rs.length)return;
+  eqBusy=true;eqJob={env,p:0};eqDraw();const keepS={pet:S.pet,scene:S.scene,msg:S.msg,meter:S.meter,showM:S.showM,name:S.name};
+  try{eqSt(`Gerando o vídeo de ${cap(rs[0].tutor)}…`);
+    if(!await eqUse(env,true)){eqFail[env]=1;return}
+    const L=eqLook(env);S.pet=L.pet;S.scene=L.scene;S.msg=L.msg;S.meter=L.meter;S.showM=true;
+    theme();pets();chips();photos();render();
+    let last=0;const r=await makeVid(p=>{eqJob.p=p;$('barI').style.width=Math.min(100,p*100)+'%';const n=performance.now();if(n-last>400){last=n;eqDraw()}});
+    if(!r){eqSt('Este navegador não consegue gerar vídeo. Use o Chrome no computador.');$('eqAuto').checked=false;return}
+    eqOut[env]={blob:r.blob,file:`natal-pet-yup-${slug(S.name)||'pet'}-${slug(rs[0].tutor)}.${r.ext}`};
+    eqSt(`Vídeo de ${cap(rs[0].tutor)} pronto.`)}
+  catch(e){eqSt(`Não consegui gerar o vídeo de ${cap(rs[0].tutor)}. Toque em Gerar agora para tentar de novo.`);eqFail[env]=1}
+  finally{eqBusy=false;eqJob=null;Object.assign(S,keepS);$('nm').value=S.name;theme();pets();chips();render();eqDraw()}}
+async function eqRun(){if(eqBusy||!$('eqAuto').checked)return;const seen=new Set();
+  for(const r of eqRows){if(seen.has(r.envio))continue;seen.add(r.envio);if(eqOut[r.envio]||eqVid[r.envio]||eqFail[r.envio])continue;
+    await eqGen(r.envio);if(!$('eqAuto').checked||!eqKey)return;await sleep(300)}
+  const ready=Object.keys(eqOut).length;if(ready&&!eqBusy)eqSt(`${ready} vídeo${ready>1?'s':''} pronto${ready>1?'s':''} para baixar.`)}
 if(EQ){$('eqBox').hidden=false;
   $('eqGo').onclick=()=>{const v=$('eqKey').value.trim();if(!v){eqSt('Digite a chave da equipe.');return}eqKey=v;try{localStorage.setItem('yup-chave',v)}catch(e){}$('eqKey').value='';eqDraw();eqLoad()};
   $('eqKey').onkeydown=e=>{if(e.key==='Enter')$('eqGo').click()};
   $('eqRf').onclick=eqLoad;
   $('eqOut').onclick=()=>{eqKey='';eqRows=[];eqCur=null;try{localStorage.removeItem('yup-chave')}catch(e){}eqSt('');eqDraw()};
-  $('eqList').onclick=e=>{const b=e.target.closest('button[data-env]');if(b)eqUse(b.dataset.env)};
-  eqDraw();eqLoad()}
+  $('eqList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.dl)eqDl(b.dataset.dl);else if(b.dataset.gen){delete eqFail[b.dataset.gen];eqGen(b.dataset.gen)}else if(b.dataset.env)eqUse(b.dataset.env)};
+  $('eqAll').onclick=async()=>{for(const env of Object.keys(eqOut)){if(eqVid[env])continue;eqDl(env);await sleep(800)}};
+  $('eqAuto').onchange=()=>{eqDraw();eqRun()};
+  eqTimer=setInterval(()=>{if(eqKey&&!eqBusy&&!document.hidden)eqLoad()},120000);
+  eqDraw();eqLoad();setTimeout(()=>$('eqBox').scrollIntoView({block:'start'}),300)}
 const ph=$('photos');
 ph.addEventListener('dragover',e=>{e.preventDefault();ph.querySelector('.add')?.classList.add('over')});
 ph.addEventListener('dragleave',()=>ph.querySelector('.add')?.classList.remove('over'));
@@ -842,16 +877,20 @@ function recordRT(W,H,D,prog){return new Promise((res,rej)=>{
   let rec;try{rec=new MediaRecorder(rc.captureStream(30),{mimeType:MT,videoBitsPerSecond:W>=1440?22e6:14e6})}catch(e){return res(null)}
   const ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};rec.onstop=()=>res(new Blob(ch,{type:MT.split(';')[0]}));rec.onerror=e=>rej(e);
   rec.start(250);const t0=now();const step=()=>{const v=now()-t0;draw(c,W,S.fmt,S.scene,v,Math.min(v,D));prog(v/(D+.4));if(v<D+.4)requestAnimationFrame(step);else rec.stop()};requestAnimationFrame(step)})}
-$('bVid').addEventListener('click',async()=>{
-  const [W,H]=dims(),D=times().dur,setP=p=>{$('barI').style.width=Math.min(100,p*100)+'%'};
+async function makeVid(setP){
+  const [W,H]=dims(),D=times().dur;
   $('bVid').disabled=$('bImg').disabled=true;$('bar').hidden=false;setP(0);stat('Gerando o vídeo quadro a quadro…');
   let blob=null,how='';
   try{blob=await encodeMP4(W,H,D,setP);how='MP4'}catch(e){blob=null}
   if(!blob){stat('Gravando o vídeo… mantenha esta tela aberta.');try{blob=await recordRT(W,H,D,setP)}catch(e){blob=null}how=blob&&blob.type.includes('mp4')?'MP4':'WebM'}
-  $('bVid').disabled=$('bImg').disabled=false;$('bar').hidden=true;
-  if(!blob||!blob.size){stat('Este navegador não consegue gerar vídeo. Tente no Chrome ou no Safari atualizado.');return}
+  $('bVid').disabled=$('bImg').disabled=false;$('bar').hidden=true;stat('');
+  return blob&&blob.size?{blob,how,ext:how==='MP4'?'mp4':'webm',W,H,D}:null}
+$('bVid').addEventListener('click',async()=>{if(eqBusy)return;
+  const r=await makeVid(p=>{$('barI').style.width=Math.min(100,p*100)+'%'});
+  if(!r){stat('Este navegador não consegue gerar vídeo. Tente no Chrome ou no Safari atualizado.');return}
+  const {blob,how,W,H,D}=r;
   vidBlob=blob;vidExt=how==='MP4'?'mp4':'webm';const v=$('rVid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(blob);$('oVid').hidden=false;SHN();v.play().catch(()=>{});
-  stat(`Vídeo pronto: ${how}, ${W}×${H}, ${Math.round(D)} segundos.`);if(EQ)eqDone()});
+  stat(`Vídeo pronto: ${how}, ${W}×${H}, ${Math.round(D)} segundos.`)});
 
 all();
 LOGO.onload=()=>{render();scenes()};
