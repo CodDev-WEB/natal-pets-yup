@@ -251,7 +251,7 @@ const ARTS=[
   ['casinha','Sem foto · casinha do pet'],['vazio','Deixar esta posição vazia']];
 const BACKORN={'p-gorro':'gorro','p-prendedor':'h-vermelha','p-noel':'noel-placa','p-boneco':'boneco-gorro','p-presente':'pinheiro','noel':'h-estrela','guirlanda':'h-vermelha','casinha':'h-estrela'};
 const MIX=['p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor','p-noel','p-boneco','p-presente','p-gorro','p-prendedor'];
-const cap=s=>String(s||'').trim().replace(/\s+/g,' ').split(' ').map((w,i)=>i&&/^(e|de|da|do|das|dos|&)$/i.test(w)?w.toLowerCase():w.charAt(0).toLocaleUpperCase('pt-BR')+w.slice(1)).join(' ');
+const cap=s=>{const v=String(s||'').trim().replace(/\s+/g,' ');return v.charAt(0).toLocaleUpperCase('pt-BR')+v.slice(1)};// só a 1ª letra: o resto fica como foi digitado
 const nd=a=>({art:a,name:'',tutor:'',tp:true,lf:true,fx:.5,fy:.5,fz:1});
 const DEF={v:2,ti:'Feliz Natal!',ms:'Muito amor, petiscos e lambeijos',bk:'creme',logo:true,cut:true,d:MIX.map(nd)};
 let S;
