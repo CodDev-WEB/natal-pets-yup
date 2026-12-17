@@ -88,6 +88,7 @@ button{font:800 15px Nunito,sans-serif;color:var(--ink);cursor:pointer}
 details{font-size:15px;margin-top:4px}
 summary{font-weight:800;cursor:pointer;padding:10px 0}
 details ol{margin:4px 0 0;padding-left:20px}details li{margin:6px 0}
+#flip .btn{flex:1 1 auto}.mv{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mv label{margin-top:6px}.mv input{width:100%;font:700 16px Nunito,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--field);border-radius:10px;padding:9px 12px;min-height:44px;font-variant-numeric:tabular-nums}.alh p{margin:8px 0;color:var(--mut);font-size:14px}
 
 
 /* fotos enviadas pelos clientes */
@@ -222,13 +223,26 @@ details ol{margin:4px 0 0;padding-left:20px}details li{margin:6px 0}
       <label class="chk" style="margin:0 0 10px"><input type="checkbox" id="cut"> <span id="cutT">Linha de corte na frente</span></label>
       <button class="pri" id="dl">Baixar PDF A4 frente e verso</button>
       <p id="st" role="status" aria-live="polite"></p>
+      <details class="alh" id="alh">
+        <summary>Verso desalinhado? Ajustar</summary>
+        <p>A impressora pode deslocar o verso alguns milímetros. Imprima a folha de teste com as mesmas opções, fure o centro de uma cruz da frente com uma agulha, vire a folha e leia na régua do verso onde o furo saiu.</p>
+        <div class="row" id="flip" role="group" aria-label="Como a folha vira">
+          <button class="btn" data-v="longa">Vira pela borda longa</button><button class="btn" data-v="curta">Vira pela borda curta</button>
+        </div>
+        <div class="mv">
+          <div><label for="ox">Mover verso para a direita (mm)</label><input type="number" id="ox" step="0.5" min="-10" max="10" inputmode="decimal"></div>
+          <div><label for="oy">Mover verso para baixo (mm)</label><input type="number" id="oy" step="0.5" min="-10" max="10" inputmode="decimal"></div>
+        </div>
+        <p>Número negativo move para a esquerda ou para cima. O furo caiu no +2 da régua de lado e no −1 da de pé? Some +2 no primeiro campo e −1 no segundo. Se os furos dos cantos derem números bem diferentes, a impressora não está em 100%.</p>
+        <div class="row"><button class="btn" id="tst">Baixar folha de teste</button><button class="ghost" id="z0">Zerar ajuste</button></div>
+      </details>
       <details>
         <summary>Como imprimir e montar</summary>
         <ol>
           <li>Papel fotográfico A4 dupla face. Papel de um lado só não pega tinta no verso.</li>
           <li>Imprima em <b>tamanho real (100%)</b>, sem “ajustar à página”. Cada disco mede 6,3 cm.</li>
-          <li>Frente e verso virando pela <b>borda longa</b>. Sem duplex: imprima a página 1, devolva a folha virada pela borda longa e imprima a página 2.</li>
-          <li>Teste antes em papel comum e olhe contra a luz para ver se os discos coincidem.</li>
+          <li>Frente e verso virando pela <b class="edg">borda longa</b>. Sem duplex: imprima a página 1, devolva a folha virada pela <span class="edg">borda longa</span> e imprima a página 2.</li>
+          <li>Virando à mão, a impressora costuma puxar o verso alguns milímetros fora do lugar. Antes do papel fotográfico, imprima a <b>folha de teste</b> (em “Verso desalinhado? Ajustar”) em papel comum e corrija o deslocamento. O ajuste fica salvo neste navegador.</li>
           <li>Recorte pela linha. Se ficar justo na bola, apare 1 mm: a arte tem sobra.</li>
         </ol>
       </details>
@@ -242,7 +256,8 @@ const FONTCSS=/*FONTCSS*/;
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const R=31.5,BL=33,COLS=3,ROWS=4,GX=5,GY=8;
+const R=31.5,BL=33,BLB=33.9,COLS=3,ROWS=4,GX=5,GY=8;
+const fmm=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(v)).replace('.',',');
 const CX=c=>105+(c-1)*(2*R+GX), CY=r=>148.5+(r-1.5)*(2*R+GY);
 const ARTS=[
   ['p-gorro','Polaroid · gorro, estrela e patinha'],['p-prendedor','Polaroid · prendedor e bolinhas'],
@@ -257,7 +272,7 @@ const DEF={v:2,ti:'Feliz Natal!',ms:'Muito amor, petiscos e lambeijos',bk:'creme
 let S;
 try{S=JSON.parse(localStorage.getItem('bolas-yup2')||'null')}catch(e){}
 if(!S||!Array.isArray(S.d)||S.d.length!==12)S=structuredClone(DEF);
-if(typeof S.st!=='boolean')S.st=true;if(typeof S.hw!=='boolean')S.hw=false;
+if(typeof S.st!=='boolean')S.st=true;if(S.flip!=='curta')S.flip='longa';S.ox=+S.ox||0;S.oy=+S.oy||0;if(typeof S.hw!=='boolean')S.hw=false;
 S.d=S.d.map((d,i)=>{const o=Object.assign(nd('p-gorro'),d);if(!ARTS.some(a=>a[0]===o.art))o.art=MIX[i];return o});
 const photos={};let sel=0;
 const save=()=>{try{localStorage.setItem('bolas-yup2',JSON.stringify(S))}catch(e){}};
@@ -362,7 +377,7 @@ function backFit(ti,name,ms,logo,oa){
 function back(i){
   const d=S.d[i];if(d.art==='vazio')return {g:'',keys:[]};
   const red=S.bk==='vermelho',fg=red?'#fff':'#D40000',tx=red?'#FFF4D6':'#2B1B14';
-  let keys=[],g=`<circle r="${BL}" fill="${red?'url(#rg)':'#FFF8EE'}"/>`+(red?snow(i+40,16,25):'')+stitch(red?'#fff':'#D40000',red?.75:.6);
+  let keys=[],g=`<circle r="${BLB}" fill="${red?'url(#rg)':'#FFF8EE'}"/>`+(red?snow(i+40,16,25):'')+stitch(red?'#fff':'#D40000',red?.75:.6);
   const name=d.name.trim(),T=txtOf(d),logo=S.logo;
   const ok=BACKORN[d.art]||'h-estrela',oa=A[ok];
   if(S.hw){keys.push(ok);const w=Math.min(11,11*oa.w/oa.h);g+=(S.st?'<g filter="url(#stk)">':'')+im(ok,0,-21,w)+(S.st?'</g>':'');return {g,keys}}
@@ -388,15 +403,15 @@ const POL=()=>S.fmt==='pol';
 function sheet(side,opt={}){
   let body='',keys=[];
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const i=r*COLS+c,cc=side==='b'?COLS-1-c:c,x=CX(cc),y=CY(r);
+    const i=r*COLS+c,b=side==='b',cc=b&&S.flip==='longa'?COLS-1-c:c,rr=b&&S.flip==='curta'?ROWS-1-r:r,x=CX(cc)+(b?S.ox:0),y=CY(rr)+(b?S.oy:0);
     const pm=side==='f'&&POL(),o=side==='b'?back(i):pm?polart(i):art(i);keys.push(...o.keys);
     if(!o.g&&!opt.hits)continue;
     if(pm){const rc=`x="${-PW/2}" y="${-PH/2}" width="${PW}" height="${PH}"`;body+=`<g transform="translate(${x} ${y})">${o.g}${S.cut&&o.g?`<rect ${rc} fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".18"/>`:''}${opt.hits?`<rect class="hit${i===sel?' on':''}" data-i="${i}" ${rc}/>`:''}</g>`;continue}
-    body+=`<g transform="translate(${x} ${y})">${o.g?`<g clip-path="url(#cl)">${o.g}</g>`:''}${side==='f'&&S.cut&&o.g?`<circle r="${R}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".18"/>`:''}${opt.hits?`<circle class="hit${i===sel?' on':''}" data-i="${i}" r="${R}"/>`:''}</g>`;
+    body+=`<g transform="translate(${x} ${y})">${o.g?`<g clip-path="url(#${side==='b'?'clb':'cl'})">${o.g}</g>`:''}${side==='f'&&S.cut&&o.g?`<circle r="${R}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".18"/>`:''}${opt.hits?`<circle class="hit${i===sel?' on':''}" data-i="${i}" r="${R}"/>`:''}</g>`;
   }
-  const lbl=side==='f'&&POL()?'POLAROIDS · página única · A4 em tamanho real (100%) · polaroid 3,75 × 4,57 cm, cabe na bola de 6,3 cm':(side==='f'?'FRENTE · página 1':'VERSO · página 2 (espelhada)')+' · A4 em tamanho real (100%) · disco 6,3 cm · duplex pela borda longa';
+  const lbl=side==='f'&&POL()?'POLAROIDS · página única · A4 em tamanho real (100%) · polaroid 3,75 × 4,57 cm, cabe na bola de 6,3 cm':(side==='f'?'FRENTE · página 1':'VERSO · página 2 ('+(S.flip==='curta'?'linhas invertidas':'espelhada')+(S.ox||S.oy?`, ajuste ${fmm(S.ox)} / ${fmm(S.oy)} mm`:'')+')')+' · A4 em tamanho real (100%) · disco 6,3 cm · duplex pela borda '+S.flip;
   const W=opt.px?` width="${opt.px[0]}" height="${opt.px[1]}"`:'';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297"${W}>${opt.fonts?`<style>${FONTCSS}</style>`:''}<defs><radialGradient id="rg" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#F01E22"/><stop offset=".6" stop-color="#D40000"/><stop offset="1" stop-color="#9E0000"/></radialGradient><clipPath id="cl"><circle r="${BL}"/></clipPath>${PDEF}${defsFor(keys)}</defs><rect width="210" height="297" fill="#fff"/><text x="105" y="7.6" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="2.3" fill="#9a9a9a">${lbl}</text>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297"${W}>${opt.fonts?`<style>${FONTCSS}</style>`:''}<defs><radialGradient id="rg" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#F01E22"/><stop offset=".6" stop-color="#D40000"/><stop offset="1" stop-color="#9E0000"/></radialGradient><clipPath id="cl"><circle r="${BL}"/></clipPath><clipPath id="clb"><circle r="${BLB}"/></clipPath>${PDEF}${defsFor(keys)}</defs><rect width="210" height="297" fill="#fff"/><text x="105" y="7.6" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="2.3" fill="#9a9a9a">${lbl}</text>${body}</svg>`;
 }
 
 function thumb(){const o=POL()?polart(sel):art(sel);$('thumb').innerHTML=`<defs><radialGradient id="rgT" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#F01E22"/><stop offset=".6" stop-color="#D40000"/><stop offset="1" stop-color="#9E0000"/></radialGradient><clipPath id="clT"><circle r="${R}"/></clipPath>${PDEF}${defsFor(o.keys)}</defs>`+(o.g?`<g clip-path="url(#clT)">${o.g.replace(/url\(#rg\)/g,'url(#rgT)')}</g>`:`<circle r="${R}" fill="none" stroke="#999" stroke-dasharray="2 2" stroke-width=".6"/>`)}
@@ -413,12 +428,15 @@ function render(){
   const pm=POL();for(const b of $('fmt').children)b.setAttribute('aria-pressed',b.dataset.v===(pm?'pol':'bola'));
   $('s2').hidden=$('tb').hidden=$('lfRow').hidden=pm;if(pm)show('f');$('cutT').textContent=pm?'Linha de corte':'Linha de corte na frente';
   $('dl').textContent=pm?'Baixar PDF A4 dos polaroids':'Baixar PDF A4 frente e verso';
+  $('alh').hidden=pm;for(const b of $('flip').children)b.setAttribute('aria-pressed',b.dataset.v===S.flip);
+  if(document.activeElement!==$('ox'))$('ox').value=S.ox;if(document.activeElement!==$('oy'))$('oy').value=S.oy;
+  document.querySelectorAll('.edg').forEach(e=>e.textContent='borda '+S.flip);
   thumb();chips();save();
 }
 // light redraw while typing or dragging: only the front sheet and the thumbnail
 let raf=0;const soft=(both)=>{save();title();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{$('pf').innerHTML=sheet('f',{hits:1});if(both)$('pb').innerHTML=sheet('b',{hits:1});thumb()})};
 const pick=(i,go)=>{sel=+i;render();if(typeof inDraw==='function')inDraw();if(go&&innerWidth<=960)$('s1').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
-let side='f';const show=s=>{if(s===side)return;side=s;$('pf').hidden=s!=='f';$('pb').hidden=s!=='b';$('tf').setAttribute('aria-pressed',s==='f');$('tb').setAttribute('aria-pressed',s==='b');$('nt').textContent=s==='f'?'Toque num disco para editar a bola.':'O verso sai espelhado: cada mensagem cai atrás da sua bola quando a folha vira pela borda longa.'};
+let side='f';const show=s=>{if(s===side)return;side=s;$('pf').hidden=s!=='f';$('pb').hidden=s!=='b';$('tf').setAttribute('aria-pressed',s==='f');$('tb').setAttribute('aria-pressed',s==='b');$('nt').textContent=s==='f'?'Toque num disco para editar a bola.':(S.flip==='curta'?'O verso sai com as linhas invertidas: cada mensagem cai atrás da sua bola quando a folha vira pela borda curta.':'O verso sai espelhado: cada mensagem cai atrás da sua bola quando a folha vira pela borda longa.')};
 $('tf').onclick=()=>show('f');$('tb').onclick=()=>show('b');
 $('s1').addEventListener('focusin',()=>show('f'));$('s2').addEventListener('focusin',()=>show('b'));
 
@@ -439,6 +457,12 @@ $('ti').oninput=e=>vset('ti',e.target.value);$('ms').oninput=e=>vset('ms',e.targ
 $('per').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v==null)return;S.per=v==='1';render();$('st').textContent=S.per?'Agora cada bola tem o seu texto no verso. Escolha a bola e escreva.':'O verso voltou a usar o mesmo texto em todas as bolas.'};
 $('pera').onclick=()=>{const T=txtOf(S.d[sel]);S.ti=T.ti;S.ms=T.ms;S.d.forEach(d=>{delete d.ti;delete d.ms});render();$('st').textContent='Texto copiado para o verso de todas as bolas.'};
 $('cut').onchange=e=>{S.cut=e.target.checked;render()};
+// ajuste do verso: borda de virar e deslocamento em mm (vale para o PDF e para a folha de teste)
+$('flip').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;S.flip=v;render();if(side==='b')$('nt').textContent=v==='curta'?'O verso sai com as linhas invertidas: cada mensagem cai atrás da sua bola quando a folha vira pela borda curta.':'O verso sai espelhado: cada mensagem cai atrás da sua bola quando a folha vira pela borda longa.';$('st').textContent='Verso montado para virar pela borda '+v+'. Use a mesma opção na impressora.'};
+const mvIn=(k,el)=>{let v=parseFloat(String(el.value).replace(',','.'));if(!isFinite(v))v=0;v=Math.max(-10,Math.min(10,Math.round(v*2)/2));if(v===S[k])return;S[k]=v;soft(1)};
+$('ox').oninput=e=>mvIn('ox',e.target);$('oy').oninput=e=>mvIn('oy',e.target);
+$('ox').onchange=$('oy').onchange=()=>{render();$('st').textContent=S.ox||S.oy?`Verso deslocado ${fmm(S.ox)} mm para a direita e ${fmm(S.oy)} mm para baixo.`:'Verso sem deslocamento.'};
+$('z0').onclick=()=>{S.ox=S.oy=0;render();$('st').textContent='Ajuste do verso zerado.'};
 $('logoOn').onchange=e=>{S.logo=e.target.checked;render()};
 $('stOn').onchange=e=>{S.st=e.target.checked;render()};
 $('lfOn').onchange=e=>{S.d[sel].lf=e.target.checked;soft()};
@@ -458,9 +482,38 @@ $('ph').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;co
   img.onerror=()=>{$('st').textContent='Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.'};img.src=u};
 IDB.open().then(()=>IDB.all()).then(o=>{let n=0;for(const k in o){const i=+k.slice(1);if(o[k]&&o[k].u&&i>=0&&i<12){photos[i]=o[k];n++}}if(n)render()});
 
-function raster(side){return new Promise((ok,no)=>{const W=2480,H=3508,svg=sheet(side,{fonts:1,px:[W,H]}),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image();
+function raster(side){return new Promise((ok,no)=>{const W=2480,H=3508,svg=typeof side==='string'&&side.startsWith('<svg')?side:sheet(side,{fonts:1,px:[W,H]}),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image();
   img.onload=()=>{setTimeout(()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.93))}catch(e){no(e)}},150)};
   img.onerror=no;img.src=u})}
+
+// folha de teste de alinhamento: frente com uma cruz no centro de cada disco; verso com régua em mm no mesmo lugar
+// (já com o ajuste atual). Fura-se a cruz da frente e lê-se na régua do verso onde o furo saiu.
+function testSheet(side){
+  const W=2480,H=3508;let g='';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    if(side==='f'){const x=CX(c),y=CY(r);
+      g+=`<g transform="translate(${x} ${y})"><circle r="${R}" fill="none" stroke="#bbb" stroke-width=".2" stroke-dasharray="1.5 1.2"/><path d="M-9 0H9M0 -9V9" stroke="#000" stroke-width=".25"/><circle r="1.2" fill="none" stroke="#D40000" stroke-width=".25"/><text y="-11" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="2.6" fill="#D40000">fure aqui</text></g>`;continue}
+    const cc=S.flip==='longa'?COLS-1-c:c,rr=S.flip==='curta'?ROWS-1-r:r,x=CX(cc)+S.ox,y=CY(rr)+S.oy;let t='';
+    for(let k=-10;k<=10;k++){const L=k%5===0?2.6:1.4;
+      t+=`<path d="M${k} ${-L}V${L}M${-L} ${k}H${L}" stroke="${k?'#000':'#D40000'}" stroke-width="${k?.15:.3}"/>`;
+      if(k&&k%5===0){const n=(k>0?'+':'−')+Math.abs(k);t+=`<text x="${k}" y="4.9" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="1.7">${n}</text><text x="-12" y="${k+.6}" text-anchor="end" font-family="Nunito" font-weight="800" font-size="1.7">${n}</text>`}}
+    g+=`<g transform="translate(${x} ${y})"><circle r="${R}" fill="none" stroke="#bbb" stroke-width=".2" stroke-dasharray="1.5 1.2"/>${t}<text x="11.4" y=".6" font-family="Nunito" font-weight="800" font-size="1.8" fill="#D40000">direita →</text><text y="13.6" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="1.8" fill="#D40000">↓ baixo</text></g>`}
+  const lbl=side==='f'?'TESTE DE ALINHAMENTO · página 1 · imprima em 100%, frente e verso pela borda '+S.flip:'TESTE · página 2 · onde o furo saiu? Some os números ao ajuste'+(S.ox||S.oy?` (hoje ${fmm(S.ox)} / ${fmm(S.oy)} mm)`:'');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="${W}" height="${H}"><style>${FONTCSS}</style><rect width="210" height="297" fill="#fff"/><text x="105" y="7.6" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="2.3" fill="#777">${lbl}</text>${g}</svg>`;
+}
+async function savePdf(blob,fn){
+  if(!dlNs){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return false}
+  await dlNs.save({filename:fn,data:blob});return true}
+$('tst').onclick=async()=>{
+  const b=$('tst'),st=$('st');if(!window.jspdf){st.textContent='O gerador de PDF ainda não carregou. Espere um instante e tente de novo.';return}
+  b.disabled=true;st.textContent='Montando a folha de teste…';
+  try{await document.fonts.ready;const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+    doc.addImage(await raster(testSheet('f')),'JPEG',0,0,210,297);doc.addPage();doc.addImage(await raster(testSheet('b')),'JPEG',0,0,210,297);
+    const inC=await savePdf(doc.output('blob'),'teste-alinhamento-A4.pdf');
+    st.textContent=(inC?'Folha de teste salva. ':'Folha de teste baixada. ')+'Imprima em papel comum, 100%, frente e verso pela borda '+S.flip+'.'}
+  catch(e){st.textContent=e&&e.code==='declined'?'Download cancelado.':'Não deu para gerar a folha de teste: '+((e&&e.message)||'erro desconhecido')+'.'}
+  finally{b.disabled=false}
+};
 
 let dlNs=null;
 (async()=>{try{dlNs=await window.claude?.use?.('downloads')}catch(e){}})();
@@ -470,7 +523,7 @@ $('dl').onclick=async()=>{
   b.disabled=true;b.textContent='Gerando PDF…';b.setAttribute('aria-busy','true');st.textContent='Montando a frente em 300 dpi…';
   try{
     await document.fonts.ready;
-    const pm=POL(),fn=pm?'bolas-natal-yup-polaroids-A4.pdf':'bolas-natal-yup-A4-frente-verso.pdf',ok=pm?'Imprima em tamanho real (100%), só a frente.':'Imprima em tamanho real (100%), frente e verso pela borda longa.';
+    const pm=POL(),fn=pm?'bolas-natal-yup-polaroids-A4.pdf':'bolas-natal-yup-A4-frente-verso.pdf',ok=pm?'Imprima em tamanho real (100%), só a frente.':'Imprima em tamanho real (100%), frente e verso pela borda '+S.flip+'.';
     const f=await raster('f');const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});doc.addImage(f,'JPEG',0,0,210,297);
     if(!pm){st.textContent='Montando o verso…';const v=await raster('b');doc.addPage();doc.addImage(v,'JPEG',0,0,210,297)}
     const blob=doc.output('blob');
