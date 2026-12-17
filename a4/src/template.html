@@ -450,7 +450,7 @@ $('chips').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.i)
 for(const p of ['pf','pb'])$(p).onclick=e=>{const h=e.target.closest('.hit');if(h)pick(h.dataset.i,1)};
 $('cp').onclick=()=>{const s=S.d[sel];S.d.forEach((d,i)=>{if(i===sel)return;Object.assign(d,structuredClone(s));if(photos[sel]){photos[i]=photos[sel];IDB.put('p'+i,photos[sel])}else{delete photos[i];IDB.put('p'+i,null)}});render();$('st').textContent=`Bola ${sel+1} copiada para as outras 11.`};
 $('mix').onclick=()=>{S.d.forEach((d,i)=>{if(d.art!=='vazio')d.art=MIX[i]});render()};
-$('phx').onclick=()=>{delete photos[sel];IDB.put('p'+sel,null);render()};
+$('phx').onclick=()=>{delete photos[sel];IDB.put('p'+sel,null);const d=S.d[sel];d.name='';d.tutor='';d.fx=d.fy=.5;d.fz=1;render();$('st').textContent=`Foto, nome do pet e do tutor tirados da bola ${sel+1}.`};
 $('ph').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),img=new Image();
   img.onload=()=>{const s=Math.min(1,1200/Math.min(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     const ph={u:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height};photos[sel]=ph;IDB.put('p'+sel,ph);
