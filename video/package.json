@@ -2,9 +2,10 @@
   "name": "natalyup-video",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
+  "scripts": {
+    "build": "node build.mjs"
+  },
   "devDependencies": {
-    "html-minifier-terser": "^7.2.0",
-    "javascript-obfuscator": "^5.12.1"
+    "html-minifier-terser": "^7.2.0"
   }
 }
