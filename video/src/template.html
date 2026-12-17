@@ -508,12 +508,23 @@ function slots(L,n){const {x,y,w,h}=L.f,tall=h>w*1.05,R=[-5,4,3.5,-4].map(d=>d*M
   return cells.map(([cx,cy,cw,ch],i)=>{const pw=Math.min(cw*1.1,ch*(n===3?1.17:1.1)/1.17)*(n===2&&tall?1.12:1),ph=pw*1.17,m=pw*.06;return{cx:cx+cw/2,cy:cy+ch/2,pw,ph,rot:R[i],wx:-pw/2+m,wy:-ph/2+m,ww:pw-2*m,wh:pw-2*m}})}
 const sway=(t,i,amp)=>({x:4*amp*Math.sin(t*.7+i*1.3),y:7*amp*Math.sin(t*1.05+i*2.3),r:.028*amp*Math.sin(t*.85+i*1.9)});
 const ob=u=>1+2.70158*Math.pow(u-1,3)+1.70158*Math.pow(u-1,2);
-function collage(c,L,T,v,tm,t,scene){const P=S.photos,sl=slots(L,P.length);let b0={x:0,y:0};const dr=false,F4=tm.n===4&&v>=0;
+/* nome de cada pet na faixa branca da sua polaroid: só quando as fotos têm pets diferentes, e cada nome aparece uma vez só */
+function petLabels(P){const ns=P.map(p=>(p.nm||'').trim()),k=n=>n.toLowerCase();if(new Set(ns.filter(Boolean).map(k)).size<2)return P.map(()=>'');
+  const seen=new Set();return ns.map(n=>{if(!n||seen.has(k(n)))return'';seen.add(k(n));return n})}
+function polName(c,q,txt){let fs=q.pw*.085;c.font=`400 ${fs}px Pacifico, cursive`;let mw=c.measureText(txt).width;const mx=q.ww*.62;
+  if(mw>mx){fs*=mx/mw;c.font=`400 ${fs}px Pacifico, cursive`;mw=mx}const ph=q.pw*.13,pw=mw+ph*1.1,y=q.wy+q.wh-ph*.5-q.pw*.04;
+  c.save();c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=q.pw*.04;c.shadowOffsetY=q.pw*.012;c.fillStyle='#fff';rr(c,-pw/2,y-ph/2,pw,ph,ph/2);c.fill();c.restore();
+  c.fillStyle='#3B2A20';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,y+fs*.06)}
+function collage(c,L,T,v,tm,t,scene){const P=S.photos,sl=slots(L,P.length),LB=petLabels(P);let b0={x:0,y:0};const dr=false,F4=tm.n===4&&v>=0;
   sl.forEach((q,i)=>{const w=sway(t,i,1);if(i===0)b0=w;const t0=.4+i*1.5,e=dr?pr(v,t0,t0+.95):1;if(e<=0)return;const dev=dr?pr(v,t0+.9,t0+3.4):1;
     const act=F4?pr(v,2.4,3.2)*(1-pr(v,10.6,11.6)):0,un=act*(1-focusOf(tm,v,i));c.save();c.translate(q.cx+w.x,q.cy+w.y-(1-ob(e))*L.H*.75);c.rotate(q.rot+w.r+(1-e)*(i?-.6:.6));c.scale(1-.025*un,1-.025*un);card(c,-q.pw/2,-q.ph/2,q.pw,q.ph,10);
     c.save();c.beginPath();c.rect(q.wx,q.wy,q.ww,q.wh);c.clip();drawPhoto(c,P[i],q.wx,q.wy,q.ww,q.wh,v<0?1:1+.05*eio(pr(v,0,tm.dur)));
     if(dev<1){c.fillStyle=`rgba(38,48,44,${Math.pow(1-dev,1.3)})`;c.fillRect(q.wx,q.wy,q.ww,q.wh);c.fillStyle=`rgba(255,246,225,${.35*Math.sin(Math.PI*dev)})`;c.fillRect(q.wx,q.wy,q.ww,q.wh)}
-    if(un>.01){c.fillStyle=`rgba(20,10,10,${.3*un})`;c.fillRect(-q.pw/2,-q.ph/2,q.pw,q.ph)}c.restore();c.restore()});
+    if(un>.01){c.fillStyle=`rgba(20,10,10,${.3*un})`;c.fillRect(-q.pw/2,-q.ph/2,q.pw,q.ph)}c.restore();
+    c.restore()});
+  /* etiquetas por cima de todas as polaroids, para nenhuma ficar escondida atrás da vizinha */
+  if(LB.some(Boolean))sl.forEach((q,i)=>{if(!LB[i])return;const w=sway(t,i,1),act=F4?pr(v,2.4,3.2)*(1-pr(v,10.6,11.6)):0,un=act*(1-focusOf(tm,v,i));
+    c.save();c.translate(q.cx+w.x,q.cy+w.y);c.rotate(q.rot+w.r);c.scale(1-.025*un,1-.025*un);c.globalAlpha=1-.3*un;polName(c,q,LB[i]);c.restore()});
   const ol=ornList(scene),POS={2:['bw','br'],3:['bw','r','br'],4:['bw','r','','br']}[sl.length];let oi=0;
   sl.forEach((q,i)=>{const w=sway(t,i,1),p=POS[i],pw=q.pw,ph=q.ph,im=ORNC[ol[oi]],ar=im?im.width/im.height:1,o0=p==='r'?pw*.4:pw*.44,o=o0*Math.min(1,ar*1.05),
     xy={tl:[q.wx,q.wy,-.22],r:[q.wx+q.ww,q.wy,.16],bl:[q.wx,q.wy+q.wh,-.12],br:[q.wx+q.ww,q.wy+q.wh,.12]}[p];
@@ -770,9 +781,9 @@ function loadUrl(u){return new Promise(res=>{const im=new Image();im.crossOrigin
     res({img:cv,zoom:1,ox:0,oy:0,th:tc.toDataURL('image/jpeg',.75)})};
   im.onerror=()=>res(null);im.src=u})}
 async function eqUse(env,auto){if(eqBusy&&!auto)return false;const rs=eqRows.filter(r=>r.envio===env).slice(0,4);if(!rs.length)return;eqSt(`Baixando as fotos de ${cap(rs[0].tutor)}…`);
-  const ps=[];for(const r of rs){const p=await loadUrl(sbPub(r.path));if(p)ps.push(p)}
+  const ps=[];for(const r of rs){const p=await loadUrl(sbPub(r.path));if(p){p.nm=cap(r.pets);ps.push(p)}}
   if(!ps.length){eqSt('Não consegui baixar as fotos. Tente de novo.');return false}
-  S.photos=ps;S.ai=0;S.name=petsName(rs);if(!auto)keep();$('nm').value=S.name;eqCur=env;if(auto)return true;
+  S.photos=ps;S.ai=0;S.name=petLabels(ps).some(Boolean)?'':petsName(rs);if(!auto)keep();$('nm').value=S.name;eqCur=env;if(auto)return true;
   photos();render();scenes();eqDraw();
   eqSt(`${ps.length===1?'A foto':'As '+ps.length+' fotos'} de ${cap(rs[0].tutor)} ${ps.length===1?'está':'estão'} no cartão${ps.length<rs.length?' (uma não abriu)':''}. Ajuste e toque em Gerar vídeo.`);
   $('pv').scrollIntoView({behavior:'smooth',block:'start'});return true}
@@ -793,7 +804,7 @@ async function eqGen(env){if(eqBusy)return;const rs=eqRows.filter(r=>r.envio===e
     theme();pets();chips();photos();render();
     let last=0;const r=await makeVid(p=>{eqJob.p=p;$('barI').style.width=Math.min(100,p*100)+'%';const n=performance.now();if(n-last>400){last=n;eqDraw()}});
     if(!r){eqSt('Este navegador não consegue gerar vídeo. Use o Chrome no computador.');$('eqAuto').checked=false;return}
-    eqOut[env]={blob:r.blob,file:`natal-pet-yup-${slug(S.name)||'pet'}-${slug(rs[0].tutor)}.${r.ext}`};
+    eqOut[env]={blob:r.blob,file:`natal-pet-yup-${slug(petsName(rs))||'pet'}-${slug(rs[0].tutor)}.${r.ext}`};
     eqSt(`Vídeo de ${cap(rs[0].tutor)} pronto.`)}
   catch(e){eqSt(`Não consegui gerar o vídeo de ${cap(rs[0].tutor)}. Toque em Gerar agora para tentar de novo.`);eqFail[env]=1}
   finally{eqBusy=false;eqJob=null;Object.assign(S,keepS);$('nm').value=S.name;theme();pets();chips();render();eqDraw()}}
