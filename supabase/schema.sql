@@ -62,3 +62,24 @@ end $$;
 revoke all on function public.admin_fotos(text,boolean), public.admin_marcar(text,uuid[],text) from public;
 grant execute on function public.admin_fotos(text,boolean), public.admin_marcar(text,uuid[],text) to anon, authenticated;
 revoke all on function privado.limite_envio() from public, anon, authenticated;
+
+-- excluir fotos repetidas (ferramenta do A4); apaga a linha e o arquivo do bucket
+create or replace function public.admin_excluir(chave text, ids uuid[])
+returns integer language plpgsql security definer set search_path='' as $$
+declare n integer; caminhos text[];
+begin
+  if chave is distinct from (select v from privado.config where k='chave_admin') then
+    raise exception 'chave inválida' using errcode='28000';
+  end if;
+  if coalesce(array_length(ids,1),0) = 0 or array_length(ids,1) > 50 then raise exception 'lista inválida'; end if;
+  with d as (delete from public.fotos where id = any(ids) returning path) select array_agg(path) into caminhos from d;
+  n := coalesce(array_length(caminhos,1),0);
+  if n > 0 then
+    perform set_config('storage.allow_delete_query','true',true);
+    delete from storage.objects o where o.bucket_id='fotos-pets' and o.name = any(caminhos)
+      and not exists (select 1 from public.fotos f where f.path = o.name);
+  end if;
+  return n;
+end $$;
+revoke all on function public.admin_excluir(text,uuid[]) from public;
+grant execute on function public.admin_excluir(text,uuid[]) to anon, authenticated;
