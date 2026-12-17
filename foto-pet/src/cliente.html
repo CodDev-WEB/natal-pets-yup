@@ -94,7 +94,7 @@ const $=id=>document.getElementById(id);
 $('logo').src='/*LOGO*/';
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cap=s=>String(s||'').trim().replace(/\s+/g,' ').split(' ').map((w,i)=>i&&/^(e|de|da|do|das|dos|&)$/i.test(w)?w.toLowerCase():w.charAt(0).toLocaleUpperCase('pt-BR')+w.slice(1)).join(' ');
+const cap=s=>{const v=String(s||'').trim().replace(/\s+/g,' ');return v.charAt(0).toLocaleUpperCase('pt-BR')+v.slice(1)};// só a 1ª letra: o resto fica como foi digitado
 let tutor='';const slots=Array.from({length:MAX},()=>({blob:null,url:'',pets:''}));
 
 // pop-up do nome do tutor
