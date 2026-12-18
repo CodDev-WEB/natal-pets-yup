@@ -496,7 +496,12 @@ function single(c,L,T,v,tm,t,scene){const {x,y,w,h}=L.f,b=26,P=S.photos,ox=x-b,o
   const ol=ornList(scene),wo=t=>.05*Math.sin(t);
   {const im=ORNC[ol[0]],hh=im?ow*.31*im.height/im.width:ow*.31;orn(c,ol[0],wx+ww,wy+wh,ow*.31,.12+wo(t*1.3+1.7))}
   c.restore()}
-function slots(L,n){const {x,y,w,h}=L.f,tall=h>w*1.05,R=[-5,4,3.5,-4].map(d=>d*Math.PI/180);let cells;
+/* com nome nas polaroids, diminui um pouco as fotos até a faixa branca de baixo de cada uma ficar livre da polaroid de cima */
+function slots(L,n){const sl=slots0(L,n);if(n<2||n!==S.photos.length||!petLabels(S.photos).some(Boolean))return sl;
+  const box=(q,k)=>{const hw=q.pw*k/2*1.04,hh=q.ph*k/2*1.04;return[q.cx-hw,q.cy-hh,q.cx+hw,q.cy+hh]},hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+  let k=1;for(;k>.7;k-=.02){let ok=true;for(let i=0;i<n&&ok;i++){const q=sl[i],b=box(q,k),band=[b[0],q.cy+(q.wy+q.wh)*k,b[2],b[3]];for(let j=i+1;j<n;j++)if(hit(band,box(sl[j],k))){ok=false;break}}if(ok)break}
+  return k>=1?sl:sl.map(q=>({...q,pw:q.pw*k,ph:q.ph*k,wx:q.wx*k,wy:q.wy*k,ww:q.ww*k,wh:q.wh*k}))}
+function slots0(L,n){const {x,y,w,h}=L.f,tall=h>w*1.05,R=[-5,4,3.5,-4].map(d=>d*Math.PI/180);let cells;
   if(n===2){const fd=L.H<1500,pw=fd?Math.min(w*.7,h*.8/1.17):Math.min(w*.66,h*.6/1.17),ph=pw*1.17,m=pw*.06,X=x+w/2,Y=y+h/2,
       O=fd?[[-.34,-.06,-5.5],[.34,.08,4.5]]:[[-.2,-.205,-5],[.21,.24,4]];
     return O.map(([dx,dy,r])=>({cx:X+dx*w*(fd?1.3:1),cy:Y+dy*h,pw,ph,rot:r*Math.PI/180,wx:-pw/2+m,wy:-ph/2+m,ww:pw-2*m,wh:pw-2*m}))}
@@ -511,20 +516,17 @@ const ob=u=>1+2.70158*Math.pow(u-1,3)+1.70158*Math.pow(u-1,2);
 /* nome de cada pet na faixa branca da sua polaroid: só quando as fotos têm pets diferentes, e cada nome aparece uma vez só */
 function petLabels(P){const ns=P.map(p=>(p.nm||'').trim()),k=n=>n.toLowerCase();if(new Set(ns.filter(Boolean).map(k)).size<2)return P.map(()=>'');
   const seen=new Set();return ns.map(n=>{if(!n||seen.has(k(n)))return'';seen.add(k(n));return n})}
-function polName(c,q,txt){let fs=q.pw*.085;c.font=`400 ${fs}px Pacifico, cursive`;let mw=c.measureText(txt).width;const mx=q.ww*.62;
-  if(mw>mx){fs*=mx/mw;c.font=`400 ${fs}px Pacifico, cursive`;mw=mx}const ph=q.pw*.13,pw=mw+ph*1.1,y=q.wy+q.wh-ph*.5-q.pw*.04;
-  c.save();c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=q.pw*.04;c.shadowOffsetY=q.pw*.012;c.fillStyle='#fff';rr(c,-pw/2,y-ph/2,pw,ph,ph/2);c.fill();c.restore();
-  c.fillStyle='#3B2A20';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,y+fs*.06)}
+function polName(c,q,txt,orn){/* orn: a última polaroid tem enfeite no canto de baixo à direita, então o nome vai um pouco para a esquerda */
+  const top=q.wy+q.wh,band=q.ph/2-top,cx=orn?-q.ww*.1:0;let fs=band*.56;c.font=`400 ${fs}px Pacifico, cursive`;const mw=c.measureText(txt).width,mx=q.ww*(orn?.7:.9);
+  if(mw>mx){fs*=mx/mw;c.font=`400 ${fs}px Pacifico, cursive`}c.fillStyle='#3B2A20';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,cx,top+band*.5)}
 function collage(c,L,T,v,tm,t,scene){const P=S.photos,sl=slots(L,P.length),LB=petLabels(P);let b0={x:0,y:0};const dr=false,F4=tm.n===4&&v>=0;
   sl.forEach((q,i)=>{const w=sway(t,i,1);if(i===0)b0=w;const t0=.4+i*1.5,e=dr?pr(v,t0,t0+.95):1;if(e<=0)return;const dev=dr?pr(v,t0+.9,t0+3.4):1;
     const act=F4?pr(v,2.4,3.2)*(1-pr(v,10.6,11.6)):0,un=act*(1-focusOf(tm,v,i));c.save();c.translate(q.cx+w.x,q.cy+w.y-(1-ob(e))*L.H*.75);c.rotate(q.rot+w.r+(1-e)*(i?-.6:.6));c.scale(1-.025*un,1-.025*un);card(c,-q.pw/2,-q.ph/2,q.pw,q.ph,10);
     c.save();c.beginPath();c.rect(q.wx,q.wy,q.ww,q.wh);c.clip();drawPhoto(c,P[i],q.wx,q.wy,q.ww,q.wh,v<0?1:1+.05*eio(pr(v,0,tm.dur)));
     if(dev<1){c.fillStyle=`rgba(38,48,44,${Math.pow(1-dev,1.3)})`;c.fillRect(q.wx,q.wy,q.ww,q.wh);c.fillStyle=`rgba(255,246,225,${.35*Math.sin(Math.PI*dev)})`;c.fillRect(q.wx,q.wy,q.ww,q.wh)}
     if(un>.01){c.fillStyle=`rgba(20,10,10,${.3*un})`;c.fillRect(-q.pw/2,-q.ph/2,q.pw,q.ph)}c.restore();
+    if(LB[i])polName(c,q,LB[i],i===P.length-1);
     c.restore()});
-  /* etiquetas por cima de todas as polaroids, para nenhuma ficar escondida atrás da vizinha */
-  if(LB.some(Boolean))sl.forEach((q,i)=>{if(!LB[i])return;const w=sway(t,i,1),act=F4?pr(v,2.4,3.2)*(1-pr(v,10.6,11.6)):0,un=act*(1-focusOf(tm,v,i));
-    c.save();c.translate(q.cx+w.x,q.cy+w.y);c.rotate(q.rot+w.r);c.scale(1-.025*un,1-.025*un);c.globalAlpha=1-.3*un;polName(c,q,LB[i]);c.restore()});
   const ol=ornList(scene),POS={2:['bw','br'],3:['bw','r','br'],4:['bw','r','','br']}[sl.length];let oi=0;
   sl.forEach((q,i)=>{const w=sway(t,i,1),p=POS[i],pw=q.pw,ph=q.ph,im=ORNC[ol[oi]],ar=im?im.width/im.height:1,o0=p==='r'?pw*.4:pw*.44,o=o0*Math.min(1,ar*1.05),
     xy={tl:[q.wx,q.wy,-.22],r:[q.wx+q.ww,q.wy,.16],bl:[q.wx,q.wy+q.wh,-.12],br:[q.wx+q.ww,q.wy+q.wh,.12]}[p];
@@ -771,7 +773,8 @@ function eqDraw(){
     const tag=o?'<span class="tg ok">vídeo pronto</span>':job?'<span class="tg">gerando…</span>':eqFail[r0.envio]?'<span class="tg">não deu certo</span>':vd?'<span class="tg">já baixado</span>':$('eqAuto').checked?'<span class="tg">na fila</span>':'';
     const bt=o?`<button class="btn" data-dl="${r0.envio}">Baixar vídeo</button><button class="btn gh" data-env="${r0.envio}">Ajustar à mão</button>`
       :`<button class="btn${vd?' gh':''}" data-gen="${r0.envio}"${eqBusy?' disabled':''}>${vd?'Gerar de novo':'Gerar agora'}</button><button class="btn gh" data-env="${r0.envio}"${eqBusy?' disabled':''}>${eqCur===r0.envio?'No cartão agora':'Ajustar à mão'}</button>`;
-    return `<li class="env"><h3>${esc(cap(r0.tutor))} <small>${dt}</small>${tag}${a4?'<span class="tg">já no A4</span>':''}</h3><ul>${rs.slice(0,4).map(r=>`<li><img src="${sbPub(r.path)}" alt="" loading="lazy">${esc(cap(r.pets))}</li>`).join('')}</ul>${job?`<div class="pg"><i style="width:${Math.round(eqJob.p*100)}%"></i></div>`:''}<div class="bt">${bt}</div></li>`}).join('')}
+    const scn=eqScn[r0.envio]!=null?`<span class="tg">${SCENES[eqScn[r0.envio]%SCENES.length][1]}</span>`:'';
+    return `<li class="env"><h3>${esc(cap(r0.tutor))} <small>${dt}</small>${tag}${scn}${a4?'<span class="tg">já no A4</span>':''}</h3><ul>${rs.slice(0,4).map(r=>`<li><img src="${sbPub(r.path)}" alt="" loading="lazy">${esc(cap(r.pets))}</li>`).join('')}</ul>${job?`<div class="pg"><i style="width:${Math.round(eqJob.p*100)}%"></i></div>`:''}<div class="bt">${bt}</div></li>`}).join('')}
 async function eqLoad(){if(!eqKey)return;eqSt('Buscando fotos…');
   try{eqRows=await eqRpc('admin_fotos',{chave:eqKey,todas:true});eqSt(eqRows.length?'':'Nenhuma foto enviada ainda. Quando um cliente mandar, toque em Atualizar.');eqDraw();eqRun()}
   catch(e){if(e.bad){eqKey='';try{localStorage.removeItem('yup-chave')}catch(_){}eqRows=[];eqDraw();eqSt('Essa chave não confere. Confira e tente de novo.')}else eqSt('Não consegui buscar as fotos agora. Confira a internet e toque em Atualizar.')}}
@@ -791,11 +794,13 @@ const eqMark=env=>{eqVid[env]=Date.now();try{localStorage.setItem('npy-vid',JSON
 const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 async function eqDl(env){const o=eqOut[env];if(!o)return;dlLink(o.file,o.blob);eqMark(env);eqDraw()}
 /* escolhas automáticas: estilo, cenário, mensagem e medidor sorteados por envio (o mesmo envio sai sempre igual) */
-/* padrão do Jordano: estilo Festivo, mensagem e medidor fixos; só o cenário muda, em rodízio pela ordem de chegada
-   (1º envio Neve, 2º Pinheiros, 3º Presentes, 4º Pisca-pisca, 5º Estrelas, e recomeça) */
-function eqLook(env){const first=new Map();for(const r of eqRows){const t=Date.parse(r.created_at)||0;if(!first.has(r.envio)||t<first.get(r.envio))first.set(r.envio,t)}
-  const ord=[...first.keys()].sort((a,b)=>first.get(a)-first.get(b)||(a<b?-1:1)),i=Math.max(0,ord.indexOf(env));
-  return{pet:'ambos',scene:SCENES[i%SCENES.length][0],msg:MSGS[0],meter:80}}
+/* padrão do Jordano: estilo Festivo, mensagem e medidor fixos; só o cenário muda, em rodízio na ordem em que os vídeos são feitos
+   (Neve, Pinheiros, Presentes, Pisca-pisca, Estrelas, e recomeça). O cenário de cada envio fica guardado neste aparelho, então
+   gerar de novo o mesmo envio mantém o cenário, e o próximo envio novo sempre pega o cenário seguinte. */
+let eqScn={};try{eqScn=JSON.parse(localStorage.getItem('npy-cena')||'{}')}catch(e){}
+function eqSceneOf(env){if(eqScn[env]==null){const last=eqScn._last==null?-1:eqScn._last,i=(last+1)%SCENES.length;eqScn[env]=i;eqScn._last=i;
+  try{localStorage.setItem('npy-cena',JSON.stringify(eqScn))}catch(e){}}return eqScn[env]}
+function eqLook(env){return{pet:'ambos',scene:SCENES[eqSceneOf(env)%SCENES.length][0],msg:MSGS[0],meter:80}}
 async function eqGen(env){if(eqBusy)return;const rs=eqRows.filter(r=>r.envio===env);if(!rs.length)return;
   eqBusy=true;eqJob={env,p:0};eqDraw();const keepS={pet:S.pet,scene:S.scene,msg:S.msg,meter:S.meter,showM:S.showM,name:S.name};
   try{eqSt(`Gerando o vídeo de ${cap(rs[0].tutor)}…`);
